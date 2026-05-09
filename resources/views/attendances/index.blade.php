@@ -47,19 +47,34 @@
                 @endif
             </div>
 
+            <!-- CAMERA PREVIEW SECTION -->
+            <div id="camera-section" style="background: white; padding: 1.5rem; border-radius: 1.5rem; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin-bottom: 2rem; display: flex; flex-direction: column; align-items: center; gap: 1rem;">
+                <h3 style="font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0; align-self: flex-start;">Ambil Foto Selfie</h3>
+                <div style="position: relative; width: 100%; max-width: 400px; aspect-ratio: 4/3; background: #000; border-radius: 1rem; overflow: hidden; border: 4px solid #e5e7eb;">
+                    <video id="video" width="400" height="300" autoplay style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);"></video>
+                    <canvas id="canvas" width="400" height="300" style="display:none;"></canvas>
+                    <div id="camera-status" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: 600; text-align: center; display: none;">
+                        <span id="status-text">Mengakses Kamera...</span>
+                    </div>
+                </div>
+                <p style="font-size: 0.875rem; color: #6b7280; font-style: italic;">* Pastikan wajah Anda terlihat jelas di dalam kotak.</p>
+            </div>
+
             <!-- CHECK-IN / CHECK-OUT BUTTONS -->
             <div style="background: white; padding: 2rem; border-radius: 1.5rem; box-shadow: 0 15px 35px rgba(0,0,0,0.1); margin-bottom: 2rem;">
                 <h3 style="font-size: 1.25rem; font-weight: 700; color: #1f2937; margin: 0 0 1.5rem 0;">Tombol Check-in / Check-out</h3>
                 <div style="display: flex; gap: 1.5rem; justify-content: stretch;">
-                    <form action="{{ route('attendances.checkin') }}" method="POST" style="flex: 1;">
+                    <form id="checkin-form" action="{{ route('attendances.checkin') }}" method="POST" style="flex: 1;">
                         @csrf
-                        <button type="submit" style="width: 100%; padding: 1.5rem 2rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; font-weight: 800; font-size: 1.2rem; border-radius: 1rem; border: 3px solid #000; cursor: pointer; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3); transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.05em;">
+                        <input type="hidden" name="image" id="checkin-image">
+                        <button type="button" onclick="handleAttendance('checkin')" style="width: 100%; padding: 1.5rem 2rem; background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: white; font-weight: 800; font-size: 1.2rem; border-radius: 1rem; border: 3px solid #000; cursor: pointer; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3); transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.05em;">
                             CHECK-IN
                         </button>
                     </form>
-                    <form action="{{ route('attendances.checkout') }}" method="POST" style="flex: 1;">
+                    <form id="checkout-form" action="{{ route('attendances.checkout') }}" method="POST" style="flex: 1;">
                         @csrf
-                        <button type="submit" style="width: 100%; padding: 1.5rem 2rem; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; font-weight: 800; font-size: 1.2rem; border-radius: 1rem; border: 3px solid #000; cursor: pointer; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3); transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.05em;">
+                        <input type="hidden" name="image" id="checkout-image">
+                        <button type="button" onclick="handleAttendance('checkout')" style="width: 100%; padding: 1.5rem 2rem; background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%); color: white; font-weight: 800; font-size: 1.2rem; border-radius: 1rem; border: 3px solid #000; cursor: pointer; box-shadow: 0 10px 25px rgba(239, 68, 68, 0.3); transition: all 0.3s; text-transform: uppercase; letter-spacing: 0.05em;">
                             CHECK-OUT
                         </button>
                     </form>
@@ -76,6 +91,7 @@
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Tanggal</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Masuk</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Pulang</th>
+                                <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Foto</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Status</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Catatan</th>
                             </tr>
@@ -86,6 +102,16 @@
                                     <td style="padding: 1rem 1.5rem; font-weight: 600; color: #1f2937; border: 1px solid #e5e7eb; font-size: 1rem;">{{ $attendance->attendance_date->format('d M Y') }}</td>
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_in ? $attendance->time_in->format('H:i:s') : 'Belum' }}</td>
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_out ? $attendance->time_out->format('H:i:s') : 'Belum' }}</td>
+                                    <td style="padding: 1rem 1.5rem; border: 1px solid #e5e7eb;">
+                                        <div style="display: flex; gap: 0.5rem;">
+                                            @if($attendance->image_in)
+                                                <img src="{{ asset('storage/' . $attendance->image_in) }}" title="Selfie Masuk" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;">
+                                            @endif
+                                            @if($attendance->image_out)
+                                                <img src="{{ asset('storage/' . $attendance->image_out) }}" title="Selfie Pulang" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;">
+                                            @endif
+                                        </div>
+                                    </td>
                                     <td style="padding: 1rem 1.5rem; border: 1px solid #e5e7eb; font-size: 1rem;">
                                         @if($attendance->status === 'hadir')
                                             <span style="display: inline-block; padding: 0.5rem 1rem; background-color: #dcfce7; color: #166534; border-radius: 9999px; font-size: 0.875rem; font-weight: 700;">Hadir</span>
@@ -123,5 +149,51 @@
             @endif
         </div>
     </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const statusText = document.getElementById('status-text');
+        const cameraStatus = document.getElementById('camera-status');
+
+        // Access Camera
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            navigator.mediaDevices.getUserMedia({ video: true })
+                .then(function(stream) {
+                    video.srcObject = stream;
+                    video.play();
+                })
+                .catch(function(err) {
+                    console.log("Error accessing camera: " + err);
+                    cameraStatus.style.display = 'block';
+                    statusText.innerText = "Kamera tidak dapat diakses. Pastikan izin kamera telah diberikan.";
+                    statusText.style.color = "#ef4444";
+                });
+        } else {
+            cameraStatus.style.display = 'block';
+            statusText.innerText = "Browser Anda tidak mendukung akses kamera.";
+        }
+
+        function handleAttendance(type) {
+            // Capture image
+            const context = canvas.getContext('2d');
+            
+            // Mirror the capture to match the preview
+            context.save();
+            context.scale(-1, 1);
+            context.drawImage(video, -400, 0, 400, 300);
+            context.restore();
+            
+            const dataURL = canvas.toDataURL('image/png');
+
+            if (type === 'checkin') {
+                document.getElementById('checkin-image').value = dataURL;
+                document.getElementById('checkin-form').submit();
+            } else if (type === 'checkout') {
+                document.getElementById('checkout-image').value = dataURL;
+                document.getElementById('checkout-form').submit();
+            }
+        }
+    </script>
 </x-app-layout>
 

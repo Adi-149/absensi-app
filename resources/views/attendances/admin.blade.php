@@ -49,7 +49,10 @@
                                     <th class="px-6 py-3 font-semibold"> Nama</th>
                                     <th class="px-6 py-3 font-semibold"> Tanggal</th>
                                     <th class="px-6 py-3 font-semibold"> Masuk</th>
+                                    <th class="px-6 py-3 font-semibold"> Selfie Masuk</th>
                                     <th class="px-6 py-3 font-semibold"> Pulang</th>
+                                    <th class="px-6 py-3 font-semibold"> Selfie Pulang</th>
+                                    <th class="px-6 py-3 font-semibold"> IP Address</th>
                                     <th class="px-6 py-3 font-semibold"> Status</th>
                                     <th class="px-6 py-3 font-semibold"> Catatan</th>
                                 </tr>
@@ -60,7 +63,26 @@
                                         <td class="px-6 py-3 font-medium text-gray-900">{{ $attendance->user->name }}</td>
                                         <td class="px-6 py-3 text-gray-700">{{ $attendance->attendance_date->format('d M Y') }}</td>
                                         <td class="px-6 py-3 text-gray-700">{{ $attendance->time_in ? $attendance->time_in->format('H:i:s') : '' }}</td>
+                                        <td class="px-6 py-3 text-center">
+                                            @if($attendance->image_in)
+                                                <a href="{{ asset('storage/' . $attendance->image_in) }}" target="_blank">
+                                                    <img src="{{ asset('storage/' . $attendance->image_in) }}" alt="Selfie Masuk" class="w-10 h-10 object-cover rounded-md border-2 border-gray-300 mx-auto">
+                                                </a>
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
                                         <td class="px-6 py-3 text-gray-700">{{ $attendance->time_out ? $attendance->time_out->format('H:i:s') : '' }}</td>
+                                        <td class="px-6 py-3 text-center">
+                                            @if($attendance->image_out)
+                                                <a href="{{ asset('storage/' . $attendance->image_out) }}" target="_blank">
+                                                    <img src="{{ asset('storage/' . $attendance->image_out) }}" alt="Selfie Pulang" class="w-10 h-10 object-cover rounded-md border-2 border-gray-300 mx-auto">
+                                                </a>
+                                            @else
+                                                -
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-3 text-xs font-mono text-gray-500">{{ $attendance->ip_address ?? '-' }}</td>
                                         <td class="px-6 py-3">
                                             <span class="px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap @if($attendance->status === 'hadir') bg-green-100 text-green-800 @elseif($attendance->status === 'sakit') bg-yellow-100 text-yellow-800 @elseif($attendance->status === 'izin') bg-blue-100 text-blue-800 @else bg-red-100 text-red-800 @endif">
                                                 {{ ucfirst($attendance->status) }}

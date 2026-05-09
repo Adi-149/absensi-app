@@ -13,9 +13,12 @@ class Attendance extends Model
         'user_id',
         'attendance_date',
         'time_in',
+        'image_in',
         'time_out',
+        'image_out',
         'status',
         'note',
+        'ip_address',
     ];
 
     protected $casts = [

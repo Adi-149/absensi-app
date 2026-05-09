@@ -15,11 +15,10 @@ class AttendanceController extends Controller
         $today = today();
 
         if ($user->isAdmin()) {
-            $attendances = Attendance::with('user')->latest('attendance_date')->paginate(15);
-        } else {
-            $attendances = $user->attendances()->latest('attendance_date')->paginate(15);
+            return redirect()->route('attendances.admin');
         }
 
+        $attendances = $user->attendances()->latest('attendance_date')->paginate(15);
         $attendanceToday = $user->attendances()->where('attendance_date', $today)->first();
 
         return view('attendances.index', compact('attendances', 'attendanceToday', 'today'));
@@ -28,6 +27,11 @@ class AttendanceController extends Controller
     public function checkIn(Request $request)
     {
         $user = Auth::user();
+
+        if ($user->isAdmin()) {
+            return redirect()->back()->with('error', 'Admin tidak diperbolehkan melakukan absensi.');
+        }
+
         $today = today();
         $now = now();
         $currentTime = $now->format('H:i');
@@ -62,9 +66,22 @@ class AttendanceController extends Controller
             $message = 'Check-in berhasil, tetapi Anda TELAT (setelah 07:30).';
         }
 
+        // Handle Image Upload
+        $imagePath = null;
+        if ($request->has('image')) {
+            $imageData = $request->input('image');
+            $imageData = str_replace('data:image/png;base64,', '', $imageData);
+            $imageData = str_replace(' ', '+', $imageData);
+            $imageName = 'checkin_' . $user->id . '_' . time() . '.png';
+            $imagePath = 'attendance/' . $imageName;
+            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+        }
+
         $attendance->update([
             'time_in' => $now,
             'status' => $status,
+            'image_in' => $imagePath,
+            'ip_address' => $request->ip(),
         ]);
 
         return redirect()->route('attendances.index')->with('success', $message);
@@ -73,6 +90,11 @@ class AttendanceController extends Controller
     public function checkOut(Request $request)
     {
         $user = Auth::user();
+
+        if ($user->isAdmin()) {
+            return redirect()->back()->with('error', 'Admin tidak diperbolehkan melakukan absensi.');
+        }
+
         $today = today();
         $now = now();
         $currentTime = $now->format('H:i');
@@ -93,7 +115,22 @@ class AttendanceController extends Controller
             return redirect()->route('attendances.index')->with('error', 'Anda belum boleh check-out. Check-out hanya bisa dilakukan setelah jam 16:00 (4 PM).');
         }
 
-        $attendance->update(['time_out' => $now]);
+        // Handle Image Upload
+        $imagePath = null;
+        if ($request->has('image')) {
+            $imageData = $request->input('image');
+            $imageData = str_replace('data:image/png;base64,', '', $imageData);
+            $imageData = str_replace(' ', '+', $imageData);
+            $imageName = 'checkout_' . $user->id . '_' . time() . '.png';
+            $imagePath = 'attendance/' . $imageName;
+            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+        }
+
+        $attendance->update([
+            'time_out' => $now,
+            'image_out' => $imagePath,
+            'ip_address' => $request->ip(), // Update IP for checkout as well
+        ]);
 
         return redirect()->route('attendances.index')->with('success', 'Check-out berhasil.');
     }
