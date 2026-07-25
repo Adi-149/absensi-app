@@ -141,12 +141,22 @@
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_in ? $attendance->time_in->format('H:i:s') : 'Belum' }}</td>
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_out ? $attendance->time_out->format('H:i:s') : 'Belum' }}</td>
                                     <td style="padding: 1rem 1.5rem; border: 1px solid #e5e7eb;">
-                                        <div style="display: flex; gap: 0.5rem;">
+                                        <div style="display: flex; gap: 0.5rem; align-items: center;">
                                             @if($attendance->image_in)
-                                                <img src="{{ asset('storage/' . $attendance->image_in) }}" title="Selfie Masuk" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;">
+                                                <a href="{{ asset('storage/' . $attendance->image_in) }}" target="_blank">
+                                                    <img src="{{ asset('storage/' . $attendance->image_in) }}" title="Selfie Masuk"
+                                                         style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid #3b82f6; cursor: pointer;"
+                                                         onerror="this.style.display='none'">
+                                                </a>
+                                            @else
+                                                <span style="color:#d1d5db; font-size:0.8rem;">-</span>
                                             @endif
                                             @if($attendance->image_out)
-                                                <img src="{{ asset('storage/' . $attendance->image_out) }}" title="Selfie Pulang" style="width: 40px; height: 40px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd;">
+                                                <a href="{{ asset('storage/' . $attendance->image_out) }}" target="_blank">
+                                                    <img src="{{ asset('storage/' . $attendance->image_out) }}" title="Selfie Pulang"
+                                                         style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid #ef4444; cursor: pointer;"
+                                                         onerror="this.style.display='none'">
+                                                </a>
                                             @endif
                                         </div>
                                     </td>
@@ -318,35 +328,20 @@
                 }
 
                 if (response.ok && data.success) {
-                    failedAttempts = 0; // Reset counter on success
-                    
-                    Swal.fire({
+                    failedAttempts = 0;
+
+                    await Swal.fire({
                         icon: 'success',
                         title: 'Berhasil!',
                         text: data.message,
-                        timer: 3000,
-                        timerProgressBar: true
+                        timer: 2500,
+                        timerProgressBar: true,
+                        showConfirmButton: false
                     });
 
-                    // Dynamic UI Updates
-                    if (type === 'checkin') {
-                        document.getElementById('display-time-in').innerText = data.time_in;
-                        
-                        // Update status card
-                        const statusCard = document.getElementById('status-card');
-                        statusCard.style.borderLeftColor = '#10b981';
-                        statusCard.innerHTML = `
-                            <p style="font-size: 0.875rem; color: #6b7280; margin: 0 0 0.5rem 0; font-weight: 600;">Status Hari Ini</p>
-                            <p id="current-status" style="font-size: 1.75rem; font-weight: 800; margin: 0;">${data.status.charAt(0).toUpperCase() + data.status.slice(1)}</p>
-                        `;
-                        
-                        const statusEl = document.getElementById('current-status');
-                        if (data.status === 'hadir') statusEl.style.color = '#059669';
-                        else if (data.status === 'telat') statusEl.style.color = '#b45309';
-                        else statusEl.style.color = '#dc2626';
-                    } else {
-                        document.getElementById('display-time-out').innerText = data.time_out;
-                    }
+                    // Reload halaman agar tabel riwayat dan status card langsung update
+                    window.location.reload();
+
                 } else {
                     failedAttempts++;
                     if (failedAttempts >= 2) {
