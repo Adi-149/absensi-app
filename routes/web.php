@@ -27,7 +27,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/attendances/check-out', [\App\Http\Controllers\AttendanceController::class, 'checkOut'])->name('attendances.checkout');
     Route::get('/attendances/admin', [\App\Http\Controllers\AttendanceController::class, 'adminReport'])->name('attendances.admin');
     Route::get('/attendances/dashboard', [\App\Http\Controllers\AttendanceController::class, 'adminDashboard'])->name('attendances.dashboard');
-    Route::get('/attendances/export/csv', [\App\Http\Controllers\AttendanceController::class, 'exportCSV'])->name('attendances.export.csv');
     Route::get('/attendances/export/pdf', [\App\Http\Controllers\AttendanceController::class, 'exportPDF'])->name('attendances.export.pdf');
     Route::post('/attendances/face-enroll/{user}', [\App\Http\Controllers\AttendanceController::class, 'enrollFace'])->name('attendances.face-enroll');
     Route::post('/attendances/face-train', [\App\Http\Controllers\AttendanceController::class, 'trainModel'])->name('attendances.face-train');

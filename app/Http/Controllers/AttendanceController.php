@@ -303,20 +303,7 @@ class AttendanceController extends Controller
         ));
     }
 
-    public function exportCSV(Request $request)
-    {
-        $startDate = Carbon::parse($request->input('start_date', today()->startOfMonth()));
-        $endDate = Carbon::parse($request->input('end_date', today()));
-        $userId = $request->input('user_id', null);
 
-        $fileName = 'absensi_' . now()->format('Y-m-d') . '.csv';
-        
-        return Excel::download(
-            new AttendancesExport($startDate, $endDate, $userId), 
-            $fileName, 
-            \Maatwebsite\Excel\Excel::CSV
-        );
-    }
 
     public function exportPDF(Request $request)
     {

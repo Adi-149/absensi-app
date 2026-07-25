@@ -31,9 +31,6 @@
                         </div>
                         
                         <div class="flex gap-3 flex-wrap">
-                            <a href="{{ route('attendances.export.csv') }}?start_date={{ request('start_date', today()->startOfMonth()->format('Y-m-d')) }}&end_date={{ request('end_date', today()->format('Y-m-d')) }}" class="px-6 py-3 bg-gradient-to-r from-green-500 to-green-600 text-white rounded-lg hover:from-green-600 hover:to-green-700 text-sm hover:underline font-bold shadow-md transform hover:scale-105 transition-all">
-                                 Export CSV (Excel)
-                            </a>
                             <a href="{{ route('attendances.export.pdf') }}?start_date={{ request('start_date', today()->startOfMonth()->format('Y-m-d')) }}&end_date={{ request('end_date', today()->format('Y-m-d')) }}" target="_blank" class="px-6 py-3 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-lg hover:from-red-600 hover:to-red-700 text-sm hover:underline font-bold shadow-md transform hover:scale-105 transition-all">
                                  Print PDF
                             </a>
