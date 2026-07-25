@@ -1,49 +1,89 @@
-Sebagai sebuah aplikasi absensi, project Anda sudah memiliki fondasi yang cukup baik dengan fitur inti (**Check-in/Out, Izin/Cuti, Admin Dashboard, Export PDF/CSV**). Namun, untuk standar aplikasi profesional atau kebutuhan skripsi/industri, ada beberapa area penting yang masih kurang.
+# Analisis Fitur untuk Bab 4 Skripsi (Metodologi & Implementasi)
 
-Berikut adalah review lengkap dan saran pengembangannya:
+Dokumen ini berisi analisis fitur-fitur pada **absensi-app** yang sangat relevan dan layak untuk dimasukkan ke dalam **Bab 4 (Hasil dan Pembahasan / Implementasi)** pada Laporan Skripsi Anda.
 
-### 1. Keamanan & Validasi (Sangat Krusial) [DONE]
+---
 
-Aplikasi absensi berbasis web sangat rawan dimanipulasi ("tembak" absen).
+## 1. Modul Keamanan Absensi & Face Recognition (Utama)
 
-- **Foto Selfie (Capture):** [DONE] Menambahkan fitur ambil foto saat absen.
-- **Face Recognition (OpenCV & LBPH):** [DONE] Implementasi pengenalan wajah menggunakan library OpenCV dengan algoritma LBPH. Sistem secara otomatis memverifikasi identitas karyawan berdasarkan Foto Master yang didaftarkan Admin.
-- **Pembatasan Jaringan (Wi-Fi Kantor):** [DONE] Absensi dibatasi hanya bisa dilakukan saat terhubung ke IP Wi-Fi kantor yang terdaftar.
-- **Pembatasan IP/Device:** [DONE] Mencatat IP address saat absen.
+Fitur ini adalah core/nilai jual utama dari skripsi Anda (terutama jika berfokus pada Computer Vision / Biometrik).
 
-### 2. Manajemen Jam Kerja (Fleksibilitas) [DONE]
+*   **Pendaftaran Wajah (Face Enrollment):**
+    *   *Sisi Pengguna:* Mengambil citra wajah secara langsung menggunakan kamera (Webcam) melalui browser dengan WebRTC.
+    *   *Sisi Teknis:* Citra dikonversi menjadi format Base64 di frontend, diproses secara asinkron di backend (PHP Laravel), dan disimpan di storage dalam format `.png` dengan ID karyawan sebagai pengenal unik (`user_{id}.png`).
+    *   *Image Enhancement:* Penerapan filter *brightness* dan *contrast* otomatis pada sisi klien untuk memastikan kualitas gambar optimal saat diunggah.
+*   **Pengenalan & Klasifikasi Wajah (Face Recognition & Verification):**
+    *   *Sisi Teknis:* Integrasi Python menggunakan library **OpenCV** dengan modul **LBPH (Local Binary Patterns Histograms) Face Recognizer**.
+    *   *Langkah Pemrosesan Citra:*
+        1.  Konversi citra ke *grayscale*.
+        2.  Penerapan metode **CLAHE (Contrast Limited Adaptive Histogram Equalization)** untuk menyamakan pencahayaan secara lokal.
+        3.  Deteksi wajah menggunakan classifier **Haar Cascade** (`haarcascade_frontalface_default.xml`).
+        4.  *Resizing* citra wajah menjadi resolusi $200 \times 200$ piksel.
+        5.  *Data Augmentation* (rotasi $-5^\circ$ s.d $+5^\circ$, flip horizontal, manipulasi brightness $\pm20\%$) untuk meningkatkan akurasi latih.
+    *   *Parameter Keputusan:*
+        *   Penentuan parameter threshold kecocokan (`FACE_THRESHOLD`) yang dapat dikonfigurasi melalui file `.env` (default: `120.0`).
+        *   Tindakan pencegahan: Jika wajah tidak cocok atau confidence level melebihi batas (threshold), data absensi tidak akan disimpan, dan file selfie absensi yang gagal didelete secara otomatis (rollback).
 
-Jam kerja sudah tidak lagi **hardcoded**.
+---
 
-- **Master Jam Kerja:** [DONE] Tabel `shifts` telah dibuat untuk konfigurasi jam kerja secara dinamis.
-- **Shift Kerja:** [DONE] Mendukung multi-shift (Pagi, Siang, Malam) yang dapat dikelola oleh Admin.
-- **Hari Libur & Weekend:** [DONE] Sistem otomatis melewati akhir pekan dan hari libur nasional dalam pembuatan record "Alpha" maupun absensi izin/cuti.
+## 2. Modul Validasi Jaringan (Network Validation)
 
-### 3. Fitur Izin & Cuti (Leave Management) [DONE]
+Fitur pendukung untuk mencegah manipulasi absensi dari jarak jauh (absen tembak).
 
-Fitur izin telah ditingkatkan sesuai regulasi.
+*   **Office Network Restriction:**
+    *   Validasi kecocokan IP Address Client dengan IP Gateway Kantor yang didaftarkan pada konfigurasi `.env`.
+    *   Sistem menolak request absensi (Check-in/Out) jika IP pengguna tidak cocok dengan IP jaringan kantor (`config('app.office_ip')`).
 
-- **Kuota Cuti:** [DONE] Implementasi jatah cuti 12 hari per tahun dengan validasi sisa kuota otomatis.
-- **Notifikasi:** [DONE] Sistem notifikasi database (Laravel Notifications) telah aktif untuk memberitahu karyawan saat izin disetujui/ditolak.
+---
 
-### 4. Pelaporan & Analisis (Reporting) [DONE]
+## 3. Modul Manajemen Waktu Kerja & Shift Dinamis
 
-Analisis data untuk Admin telah ditingkatkan.
+Sistem tidak menggunakan nilai jam kerja *hardcoded*, melainkan dinamis.
 
-- **Perhitungan Jam Kerja Efektif:** [DONE] Durasi kerja (Time Out - Time In) kini dihitung otomatis dan ditampilkan di semua laporan (Web, CSV, PDF).
-- **Late Arrival Tracking:** [DONE] Dashboard admin kini menampilkan visualisasi ranking karyawan yang paling sering terlambat untuk memudahkan evaluasi.
-- **Grafik Statistik Visual:** [DONE] Integrasi Chart.js untuk menampilkan tren kehadiran harian dan distribusi status (Donut & Line Chart) agar data lebih mudah dibaca oleh Admin.
+*   **Sistem Shift Kerja:**
+    *   Manajemen shift (Pagi, Siang, Malam) dengan konfigurasi dinamis: `start_time` (jam masuk), `end_time` (jam pulang), dan `late_threshold` (toleransi batas waktu keterlambatan).
+*   **Perhitungan Status Kehadiran Otomatis:**
+    *   Sistem membandingkan waktu Check-in pengguna dengan `late_threshold` pada shift yang ditugaskan ke karyawan.
+    *   *Penetapan Status:*
+        *   Tepat waktu $\rightarrow$ `hadir`.
+        *   Terlambat $\le 1$ jam $\rightarrow$ `telat`.
+        *   Terlambat $> 1$ jam $\rightarrow$ `alpha` (absen ditolak otomatis).
+*   **Pengenalan Hari Libur & Akhir Pekan (Weekend & Holiday Detection):**
+    *   Logika otomatisasi absensi mendeteksi hari Sabtu/Minggu dan hari libur nasional sehingga sistem tidak membuat status keterlambatan atau absen mangkir (`alpha`) pada hari-hari non-efektif tersebut.
 
-### 5. Peningkatan Teknis (Code Quality) [DONE]
+---
 
-- **Database Transaction:** [DONE] Di `LeaveRequestController@approve`, proses insert massal dilindungi oleh transaksi untuk menjaga integritas data.
-- **Laravel Excel:** [DONE] Menggunakan library `maatwebsite/excel` untuk manajemen export laporan yang stabil.
-- **Service Layer:** [DONE] Logika absensi dipindah ke `AttendanceService` untuk menjaga Controller tetap ramping.
+## 4. Modul Manajemen Cuti & Izin Karyawan (Leave Management)
 
-### 6. Pengalaman Pengguna (UI/UX) [DONE]
+Menangani alur pengajuan tidak hadir yang terintegrasi langsung dengan database absensi.
 
-- **Real-time Clock:** [DONE] Jam digital dengan detik yang berdetak secara real-time telah ditambahkan di dashboard absensi.
-- **Status Real-time:** [DONE] Fitur Check-in/Out kini menggunakan AJAX (Fetch API) dan SweetAlert2, memberikan feedback instan dan pembaruan status tanpa perlu reload halaman.
+*   **Pemberian Kuota Tahunan:**
+    *   Setiap karyawan memiliki batas kuota cuti tahunan (default: 12 hari).
+    *   Validasi otomatis sisa kuota cuti secara *real-time* saat pengajuan cuti baru dibuat.
+*   **Validasi Batas Pengajuan:**
+    *   Pengajuan sakit maksimal 7 hari berurutan.
+    *   Pengajuan cuti maksimal 3 hari per permohonan.
+*   **Sinkronisasi Otomatis Pasca Persetujuan (Auto-Generation):**
+    *   Saat Admin mengubah status pengajuan cuti menjadi `approved`, sistem secara otomatis menggunakan **Database Transaction** untuk membuat baris absensi baru (`Attendance`) berstatus `sakit`, `izin`, atau `cuti` sesuai rentang tanggal yang diajukan pada hari kerja efektif (otomatis melewati libur/akhir pekan).
 
-**Rekomendasi Prioritas:**
-Sangat disarankan untuk mengerjakan **Face Recognition** sebagai langkah akhir sesuai dengan judul skripsi Anda.
+---
+
+## 5. Modul Pelaporan & Laporan PDF (Reporting & Analytics)
+
+Fitur analisis data bagi pihak manajemen/admin.
+
+*   **Perhitungan Jam Kerja Efektif:**
+    *   Penghitungan selisih waktu (`time_in` & `time_out`) menggunakan method `effectiveWorkingHours()` yang langsung menghasilkan durasi kerja riil dalam format jam dan menit (misal: `8j 15m`).
+*   **Ekspor Dokumen Laporan (PDF):**
+    *   Ekspor data absensi bulanan/rentang tanggal tertentu ke dokumen PDF siap cetak.
+*   **Notifikasi & Dashboard Real-time:**
+    *   Notifikasi instan ketika status cuti/izin diubah oleh Admin.
+    *   Widget dashboard admin yang menampilkan rasio kehadiran harian, grafik tren kehadiran (line chart), serta ranking keterlambatan karyawan.
+
+---
+
+## 💡 Rekomendasi Penulisan Bab 4 di Laporan Skripsi:
+
+1.  **Gunakan Diagram Alir (Flowchart):** Gambarkan flowchart dari proses **Face Verification** pada saat Check-in (bagaimana WebRTC menangkap gambar, mengirim ke backend PHP, memanggil script Python OpenCV, dan menuliskan respons JSON kembali ke PHP).
+2.  **Tampilkan Persamaan Matematika LBPH:** Tuliskan formula Local Binary Patterns (LBP) untuk menunjukkan pemahaman ilmiah Anda pada bab ini.
+3.  **Tabel Pengujian (Black Box):** Buat tabel pengujian fungsionalitas (terutama untuk validasi IP Wi-Fi, deteksi wajah salah, wajah benar dengan cahaya redup, dan pengurangan kuota cuti).
