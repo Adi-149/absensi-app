@@ -11,7 +11,9 @@ return new class extends Migration
      */
     public function up(): void
     {
-        \Illuminate\Support\Facades\DB::statement("ALTER TABLE attendances MODIFY COLUMN status ENUM('hadir', 'sakit', 'izin', 'alpha', 'telat') DEFAULT 'hadir'");
+        if (Schema::connection(null)->getConnection()->getDriverName() === 'mysql') {
+            \Illuminate\Support\Facades\DB::statement("ALTER TABLE attendances MODIFY COLUMN status ENUM('hadir', 'sakit', 'izin', 'alpha', 'telat') DEFAULT 'hadir'");
+        }
     }
 
     /**
@@ -19,6 +21,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        \Illuminate\Support\Facades\DB::statement("ALTER TABLE attendances MODIFY COLUMN status ENUM('hadir', 'sakit', 'izin', 'alpha') DEFAULT 'hadir'");
+        if (Schema::connection(null)->getConnection()->getDriverName() === 'mysql') {
+            \Illuminate\Support\Facades\DB::statement("ALTER TABLE attendances MODIFY COLUMN status ENUM('hadir', 'sakit', 'izin', 'alpha') DEFAULT 'hadir'");
+        }
     }
 };
