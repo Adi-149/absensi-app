@@ -129,7 +129,6 @@
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Tanggal</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Masuk</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Pulang</th>
-                                <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Foto</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Status</th>
                                 <th style="padding: 1.25rem 1.5rem; text-align: left; font-weight: 700; border: 1px solid #1e40af; font-size: 1rem;">Catatan</th>
                             </tr>
@@ -140,26 +139,6 @@
                                     <td style="padding: 1rem 1.5rem; font-weight: 600; color: #1f2937; border: 1px solid #e5e7eb; font-size: 1rem;">{{ $attendance->attendance_date->format('d M Y') }}</td>
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_in ? $attendance->time_in->format('H:i:s') : 'Belum' }}</td>
                                     <td style="padding: 1rem 1.5rem; color: #4b5563; border: 1px solid #e5e7eb; font-weight: 500; font-size: 1rem;">{{ $attendance->time_out ? $attendance->time_out->format('H:i:s') : 'Belum' }}</td>
-                                    <td style="padding: 1rem 1.5rem; border: 1px solid #e5e7eb;">
-                                        <div style="display: flex; gap: 0.5rem; align-items: center;">
-                                            @if($attendance->image_in)
-                                                <a href="{{ asset('storage/' . $attendance->image_in) }}" target="_blank">
-                                                    <img src="{{ asset('storage/' . $attendance->image_in) }}" title="Selfie Masuk"
-                                                         style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid #3b82f6; cursor: pointer;"
-                                                         onerror="this.style.display='none'">
-                                                </a>
-                                            @else
-                                                <span style="color:#d1d5db; font-size:0.8rem;">-</span>
-                                            @endif
-                                            @if($attendance->image_out)
-                                                <a href="{{ asset('storage/' . $attendance->image_out) }}" target="_blank">
-                                                    <img src="{{ asset('storage/' . $attendance->image_out) }}" title="Selfie Pulang"
-                                                         style="width: 48px; height: 48px; object-fit: cover; border-radius: 6px; border: 2px solid #ef4444; cursor: pointer;"
-                                                         onerror="this.style.display='none'">
-                                                </a>
-                                            @endif
-                                        </div>
-                                    </td>
                                     <td style="padding: 1rem 1.5rem; border: 1px solid #e5e7eb; font-size: 1rem;">
                                         @if($attendance->status === 'hadir')
                                             <span style="display: inline-block; padding: 0.5rem 1rem; background-color: #dcfce7; color: #166534; border-radius: 9999px; font-size: 0.875rem; font-weight: 700;">Hadir</span>
@@ -177,7 +156,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" style="padding: 2rem 1.5rem; text-align: center; color: #9ca3af; font-weight: 600; border: 1px solid #e5e7eb; font-size: 1rem;">Tidak ada data.</td>
+                                    <td colspan="5" style="padding: 2rem 1.5rem; text-align: center; color: #9ca3af; font-weight: 600; border: 1px solid #e5e7eb; font-size: 1rem;">Tidak ada data.</td>
                                 </tr>
                             @endforelse
                         </tbody>
