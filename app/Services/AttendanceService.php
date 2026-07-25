@@ -134,55 +134,85 @@ class AttendanceService
 
     /**
      * Verify face using Python recognizer script.
-     * 
+     *
+     * Check-in ONLY allowed when Python returns match=true explicitly.
+     * Any failure (no model, wrong user, low confidence, script error) → match=false.
+     *
      * @param int $userId
-     * @param string $imagePath (Relative to storage/app/public)
+     * @param string|null $imagePath (Relative to storage/app/public)
      * @return array ['success' => bool, 'match' => bool, 'message' => string]
      */
-    public function verifyFace(int $userId, string $imagePath): array
+    public function verifyFace(int $userId, ?string $imagePath): array
     {
-        $pythonPath = config('app.python_path', 'python');
-        $scriptPath = base_path('python_scripts/recognizer.py');
+        // ── Guard: no image uploaded ──────────────────────────────────────
+        if (!$imagePath) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'message' => 'Foto selfie tidak ditemukan. Silakan ulangi.',
+            ];
+        }
 
-        // Check if master face exists
+        // ── Guard: user must have registered face master ──────────────────
         $user = User::find($userId);
         if (!$user || !$user->face_master) {
             return [
                 'success' => false,
-                'match' => false,
-                'message' => 'Foto Master Wajah belum didaftarkan. Silakan hubungi Admin.'
+                'match'   => false,
+                'message' => 'Foto Master Wajah belum didaftarkan. Silakan hubungi Admin.',
             ];
         }
 
-        $result = Process::env([
-            'SystemRoot' => getenv('SystemRoot') ?: 'C:\\Windows',
-            'PATH' => getenv('PATH'),
-            'FACE_THRESHOLD' => (string) config('app.face_threshold', 120.0),
-        ])->run([$pythonPath, $scriptPath, 'verify', (string)$userId, $imagePath]);
+        // ── Guard: model file must exist ──────────────────────────────────
+        $modelPath = storage_path('app/face_models/trainer.yml');
+        if (!file_exists($modelPath)) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'message' => 'Model pengenalan wajah belum dilatih. Silakan hubungi Admin untuk Sync Model.',
+            ];
+        }
 
+        $pythonPath = config('app.python_path', 'python');
+        $scriptPath = base_path('python_scripts/recognizer.py');
+
+        $result = Process::env([
+            'SystemRoot'     => getenv('SystemRoot') ?: 'C:\\Windows',
+            'PATH'           => getenv('PATH'),
+            'FACE_THRESHOLD' => (string) config('app.face_threshold', 120.0),
+        ])->run([$pythonPath, $scriptPath, 'verify', (string) $userId, $imagePath]);
+
+        // ── Guard: Python process must succeed ────────────────────────────
         if (!$result->successful()) {
             return [
                 'success' => false,
-                'match' => false,
-                'message' => 'Gagal menjalankan verifikasi wajah: ' . $result->errorOutput()
+                'match'   => false,
+                'message' => 'Gagal menjalankan verifikasi wajah. Coba lagi atau hubungi Admin.',
             ];
         }
 
-        $output = json_decode($result->output(), true);
+        $output = json_decode(trim($result->output()), true);
 
-        if (!$output || !isset($output['success']) || !$output['success']) {
+        // ── Guard: output must be valid JSON with success=true ────────────
+        if (!is_array($output) || !($output['success'] ?? false)) {
             return [
                 'success' => false,
-                'match' => false,
-                'message' => $output['message'] ?? 'Format output AI tidak valid.'
+                'match'   => false,
+                'message' => $output['message'] ?? 'Respons verifikasi wajah tidak valid.',
             ];
         }
 
+        // ── Strict: match must be explicitly true ─────────────────────────
+        // Python sets match = (is_correct_user AND is_confident).
+        // We do NOT fall back to true — any ambiguity is treated as rejection.
+        $match = ($output['match'] ?? false) === true;
+
         return [
-            'success' => true,
-            'match' => $output['match'] ?? false,
+            'success'    => true,
+            'match'      => $match,
             'confidence' => $output['confidence'] ?? null,
-            'message' => $output['message'] ?? ''
+            'predicted'  => $output['predicted_id'] ?? null,
+            'message'    => $output['message'] ?? ($match ? 'Wajah dikenali.' : 'Wajah tidak cocok.'),
         ];
     }
 }

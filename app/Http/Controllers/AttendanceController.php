@@ -65,39 +65,49 @@ class AttendanceController extends Controller
             return redirect()->route('attendances.index')->with('warning', 'Anda sudah melakukan check-in hari ini.');
         }
 
-        // Jika belum ada record, buat baru
+        // Jika belum ada record, buat baru — tandai sebagai 'baru dibuat'
+        $newlyCreated = false;
         if (!$attendance) {
             $attendance = Attendance::create([
-                'user_id' => $user->id,
+                'user_id'         => $user->id,
                 'attendance_date' => $today,
-                'status' => 'hadir',
+                'status'          => 'hadir',
             ]);
+            $newlyCreated = true;
         }
 
         // Handle Image Upload via Service
         $imagePath = $this->attendanceService->storeImage($request->input('image'), 'checkin', $user->id);
 
-        // Face Recognition Verification
+        // Face Recognition Verification — STRICT: harus match=true
         $faceResult = $this->attendanceService->verifyFace($user->id, $imagePath);
         if (!$faceResult['match']) {
+            // Rollback: hapus foto yang sudah diupload
+            if ($imagePath) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($imagePath);
+            }
+            // Rollback: hapus record attendance yang baru dibuat (bukan yang sudah lama)
+            if ($newlyCreated) {
+                $attendance->delete();
+            }
             $errorMsg = $faceResult['message'] ?? 'Wajah tidak cocok atau tidak terdeteksi. Silakan coba lagi.';
             if ($request->ajax()) return response()->json(['success' => false, 'message' => $errorMsg, 'confidence' => $faceResult['confidence'] ?? null], 422);
             return redirect()->route('attendances.index')->with('error', $errorMsg);
         }
 
         $attendance->update([
-            'time_in' => $now,
-            'status' => $statusInfo['status'],
-            'image_in' => $imagePath,
+            'time_in'    => $now,
+            'status'     => $statusInfo['status'],
+            'image_in'   => $imagePath,
             'ip_address' => $request->ip(),
         ]);
 
         if ($request->ajax()) {
             return response()->json([
-                'success' => true,
-                'message' => $statusInfo['message'],
-                'status' => $statusInfo['status'],
-                'time_in' => $now->format('H:i:s'),
+                'success'         => true,
+                'message'         => $statusInfo['message'],
+                'status'          => $statusInfo['status'],
+                'time_in'         => $now->format('H:i:s'),
                 'attendance_date' => $today->format('d M Y'),
             ]);
         }
@@ -147,24 +157,28 @@ class AttendanceController extends Controller
         // Handle Image Upload via Service
         $imagePath = $this->attendanceService->storeImage($request->input('image'), 'checkout', $user->id);
 
-        // Face Recognition Verification
+        // Face Recognition Verification — STRICT: harus match=true
         $faceResult = $this->attendanceService->verifyFace($user->id, $imagePath);
         if (!$faceResult['match']) {
+            // Rollback: hapus foto yang sudah diupload
+            if ($imagePath) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($imagePath);
+            }
             $errorMsg = $faceResult['message'] ?? 'Wajah tidak cocok atau tidak terdeteksi. Silakan coba lagi.';
             if ($request->ajax()) return response()->json(['success' => false, 'message' => $errorMsg, 'confidence' => $faceResult['confidence'] ?? null], 422);
             return redirect()->route('attendances.index')->with('error', $errorMsg);
         }
 
         $attendance->update([
-            'time_out' => $now,
-            'image_out' => $imagePath,
+            'time_out'   => $now,
+            'image_out'  => $imagePath,
             'ip_address' => $request->ip(),
         ]);
 
         if ($request->ajax()) {
             return response()->json([
-                'success' => true,
-                'message' => 'Check-out berhasil.',
+                'success'  => true,
+                'message'  => 'Check-out berhasil.',
                 'time_out' => $now->format('H:i:s'),
             ]);
         }
