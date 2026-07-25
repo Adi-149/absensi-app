@@ -7,16 +7,26 @@
 
     <div class="py-12 bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="mb-6 relative">
-                <a href="{{ route('leaves.create') }}" style="display:inline-flex; align-items:center; justify-content:center; width:fit-content; padding:0.9rem 1.2rem; background:linear-gradient(90deg, #16a34a, #059669); color:#000000 !important; font-weight:800; font-size:1rem; border-radius:0.75rem; box-shadow:0 12px 20px rgba(0,0,0,0.25); border:3px solid #000000; text-decoration:none; position:relative; z-index:100; min-height:48px; margin:0.5rem;">
-                    <span style="display:inline-flex; align-items:center; gap:0.5rem; color:#000000 !important;">Ajukan Permohonan Baru</span>
-                </a>
-            </div>
-            <!-- Sticky versi mobile/desktop sebagai backup untuk selalu terlihat -->
-            <div style="position:fixed; bottom:1.25rem; right:1.25rem; z-index:99999;">
-                <a href="{{ route('leaves.create') }}" style="display:inline-flex; align-items:center; justify-content:center; min-width:220px; min-height:48px; padding:0.85rem 1.15rem; background:linear-gradient(90deg, #059669, #10b981); color:#000000 !important; font-weight:800; font-size:0.95rem; border-radius:9999px; box-shadow:0 12px 24px rgba(0,0,0,0.3); border:3px solid #000000; text-decoration:none; margin:0.5rem;">
-                     Ajukan Izin/Sakit
-                </a>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-8 border-blue-600">
+                    <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Total Jatah Cuti</p>
+                    <p class="text-3xl font-black text-gray-800">{{ Auth::user()->leave_quota }} Hari</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-8 border-green-600">
+                    <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Sisa Kuota Cuti</p>
+                    <p class="text-3xl font-black text-green-700">{{ Auth::user()->remainingLeaveQuota() }} Hari</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg border-l-8 border-orange-500 flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-bold text-gray-500 uppercase tracking-wider">Permohonan Baru</p>
+                        <p class="text-lg font-bold text-gray-800">Ajukan Sekarang</p>
+                    </div>
+                    <a href="{{ route('leaves.create') }}" class="bg-orange-500 hover:bg-orange-600 text-white p-3 rounded-full shadow-lg transition-all transform hover:scale-110">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </a>
+                </div>
             </div>
 
             @if(session('success'))

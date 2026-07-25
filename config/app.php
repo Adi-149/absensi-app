@@ -15,6 +15,12 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'office_ip' => env('OFFICE_WIFI_IP', null),
+
+    'python_path' => env('PYTHON_PATH', 'python'),
+
+    'face_threshold' => env('FACE_THRESHOLD', 120.0),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment
@@ -65,7 +71,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Jakarta'),
 
     /*
     |--------------------------------------------------------------------------

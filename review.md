@@ -2,45 +2,48 @@ Sebagai sebuah aplikasi absensi, project Anda sudah memiliki fondasi yang cukup 
 
 Berikut adalah review lengkap dan saran pengembangannya:
 
-### 1. Keamanan & Validasi (Sangat Krusial)
+### 1. Keamanan & Validasi (Sangat Krusial) [DONE]
 
 Aplikasi absensi berbasis web sangat rawan dimanipulasi ("tembak" absen).
 
 - **Foto Selfie (Capture):** [DONE] Menambahkan fitur ambil foto saat absen.
-- **Face Recognition (OpenCV & LBPH):** [PLANNED] Implementasi pengenalan wajah menggunakan library OpenCV dengan metode LBPH untuk verifikasi identitas secara otomatis (Sesuai Judul Skripsi).
+- **Face Recognition (OpenCV & LBPH):** [DONE] Implementasi pengenalan wajah menggunakan library OpenCV dengan algoritma LBPH. Sistem secara otomatis memverifikasi identitas karyawan berdasarkan Foto Master yang didaftarkan Admin.
+- **Pembatasan Jaringan (Wi-Fi Kantor):** [DONE] Absensi dibatasi hanya bisa dilakukan saat terhubung ke IP Wi-Fi kantor yang terdaftar.
 - **Pembatasan IP/Device:** [DONE] Mencatat IP address saat absen.
 
-### 2. Manajemen Jam Kerja (Fleksibilitas)
+### 2. Manajemen Jam Kerja (Fleksibilitas) [DONE]
 
-Di `AttendanceController`, jam kerja masih **hardcoded** (07:00, 16:00).
+Jam kerja sudah tidak lagi **hardcoded**.
 
-- **Master Jam Kerja:** Buatlah tabel konfigurasi jam kerja di database agar Admin bisa mengubah jam masuk/pulang tanpa menyentuh kode.
-- **Shift Kerja:** Mendukung shift yang berbeda (misal: Shift Pagi, Shift Siang, atau Shift Malam) karena tidak semua karyawan masuk jam 07:00.
-- **Hari Libur & Weekend:** Logika saat ini mungkin masih menganggap Sabtu-Minggu sebagai hari kerja. Perlu ada sistem kalender hari libur nasional.
+- **Master Jam Kerja:** [DONE] Tabel `shifts` telah dibuat untuk konfigurasi jam kerja secara dinamis.
+- **Shift Kerja:** [DONE] Mendukung multi-shift (Pagi, Siang, Malam) yang dapat dikelola oleh Admin.
+- **Hari Libur & Weekend:** [DONE] Sistem otomatis melewati akhir pekan dan hari libur nasional dalam pembuatan record "Alpha" maupun absensi izin/cuti.
 
-### 3. Fitur Izin & Cuti (Leave Management)
+### 3. Fitur Izin & Cuti (Leave Management) [DONE]
 
-Fitur izin sudah ada, tapi belum lengkap secara regulasi.
+Fitur izin telah ditingkatkan sesuai regulasi.
 
-- **Kuota Cuti:** Belum ada sistem pembatasan jatah cuti (misal: 12 hari per tahun). User saat ini bisa mengajukan cuti berkali-kali tanpa batas.
-- **Notifikasi:** Tambahkan Email atau Push Notification (menggunakan Laravel Notifications) agar Karyawan langsung tahu saat izinnya disetujui atau ditolak oleh Admin.
+- **Kuota Cuti:** [DONE] Implementasi jatah cuti 12 hari per tahun dengan validasi sisa kuota otomatis.
+- **Notifikasi:** [DONE] Sistem notifikasi database (Laravel Notifications) telah aktif untuk memberitahu karyawan saat izin disetujui/ditolak.
 
-### 4. Pelaporan & Analisis (Reporting)
+### 4. Pelaporan & Analisis (Reporting) [DONE]
 
-- **Otomasi Laporan Bulanan:** Tambahkan fitur untuk mengirimkan rekap absensi otomatis ke email HRD setiap akhir bulan.
-- **Perhitungan Jam Kerja Efektif:** Hitung berapa jam karyawan benar-benar bekerja (Time Out - Time In) untuk membantu perhitungan lembur atau potongan gaji.
-- **Late Arrival Tracking:** Dashboard admin perlu menampilkan daftar karyawan yang paling sering terlambat secara visual (grafik tren).
+Analisis data untuk Admin telah ditingkatkan.
 
-### 5. Peningkatan Teknis (Code Quality)
+- **Perhitungan Jam Kerja Efektif:** [DONE] Durasi kerja (Time Out - Time In) kini dihitung otomatis dan ditampilkan di semua laporan (Web, CSV, PDF).
+- **Late Arrival Tracking:** [DONE] Dashboard admin kini menampilkan visualisasi ranking karyawan yang paling sering terlambat untuk memudahkan evaluasi.
+- **Grafik Statistik Visual:** [DONE] Integrasi Chart.js untuk menampilkan tren kehadiran harian dan distribusi status (Donut & Line Chart) agar data lebih mudah dibaca oleh Admin.
 
-- **Database Transaction:** Di `LeaveRequestController@approve`, Anda melakukan loop untuk input data ke tabel `attendances`. Gunakan `DB::transaction` untuk memastikan jika satu data gagal, semua dibatalkan (mencegah data korup).
-- **Laravel Excel:** Untuk export CSV/Excel, pertimbangkan menggunakan library `maatwebsite/excel` agar kodenya lebih bersih dibanding menulis manual string CSV.
-- **Validation Logic:** Pindahkan logika validasi jam (seperti `currentTime > lateTime`) ke dalam **Request Class** atau **Service Layer** agar Controller tidak terlalu gemuk (Fat Controller).
+### 5. Peningkatan Teknis (Code Quality) [DONE]
 
-### 6. Pengalaman Pengguna (UI/UX)
+- **Database Transaction:** [DONE] Di `LeaveRequestController@approve`, proses insert massal dilindungi oleh transaksi untuk menjaga integritas data.
+- **Laravel Excel:** [DONE] Menggunakan library `maatwebsite/excel` untuk manajemen export laporan yang stabil.
+- **Service Layer:** [DONE] Logika absensi dipindah ke `AttendanceService` untuk menjaga Controller tetap ramping.
 
-- **Real-time Clock:** Tambahkan jam digital yang berdetak secara real-time di halaman absen.
-- **Status Real-time:** Gunakan AJAX/Livewire agar saat user klik "Check-in", halaman tidak perlu reload total (UX lebih smooth).
+### 6. Pengalaman Pengguna (UI/UX) [DONE]
+
+- **Real-time Clock:** [DONE] Jam digital dengan detik yang berdetak secara real-time telah ditambahkan di dashboard absensi.
+- **Status Real-time:** [DONE] Fitur Check-in/Out kini menggunakan AJAX (Fetch API) dan SweetAlert2, memberikan feedback instan dan pembaruan status tanpa perlu reload halaman.
 
 **Rekomendasi Prioritas:**
-Sangat disarankan untuk mengerjakan **Geolokasi** dan **Master Jam Kerja** terlebih dahulu, karena dua hal ini adalah syarat minimum agar aplikasi absensi dianggap "layak pakai" di dunia nyata.
+Sangat disarankan untuk mengerjakan **Face Recognition** sebagai langkah akhir sesuai dengan judul skripsi Anda.

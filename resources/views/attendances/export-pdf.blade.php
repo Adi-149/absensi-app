@@ -169,7 +169,8 @@
                     <th style="width: 15%;">Email</th>
                     <th style="width: 12%;">Jam Masuk</th>
                     <th style="width: 12%;">Jam Pulang</th>
-                    <th style="width: 12%;">Status</th>
+                    <th style="width: 10%;">Jam Kerja</th>
+                    <th style="width: 10%;">Status</th>
                     <th style="width: 12%;">Catatan</th>
                 </tr>
             </thead>
@@ -182,6 +183,7 @@
                     <td>{{ $attendance->user->email }}</td>
                     <td>{{ $attendance->time_in ? $attendance->time_in->format('H:i:s') : '-' }}</td>
                     <td>{{ $attendance->time_out ? $attendance->time_out->format('H:i:s') : '-' }}</td>
+                    <td style="font-weight: bold; color: #1e40af;">{{ $attendance->effectiveWorkingHours() }}</td>
                     <td>
                         <span class="status status-{{ $attendance->status }}">
                             {{ ucfirst($attendance->status) }}

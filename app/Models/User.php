@@ -23,6 +23,9 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'shift_id',
+        'leave_quota',
+        'face_master',
     ];
 
     /**
@@ -66,5 +69,24 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function shift()
+    {
+        return $this->belongsTo(Shift::class);
+    }
+
+    public function remainingLeaveQuota(): int
+    {
+        // Hitung total hari cuti yang sudah disetujui (hanya tipe 'cuti')
+        $usedLeave = $this->leaveRequests()
+            ->where('type', 'cuti')
+            ->where('status', 'approved')
+            ->get()
+            ->sum(function ($request) {
+                return \Carbon\Carbon::parse($request->start_date)->diffInDays(\Carbon\Carbon::parse($request->end_date)) + 1;
+            });
+
+        return max(0, $this->leave_quota - $usedLeave);
     }
 }

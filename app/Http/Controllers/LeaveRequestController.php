@@ -4,12 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Models\LeaveRequest;
 use App\Models\Attendance;
+use App\Services\HolidayService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use App\Notifications\LeaveStatusNotification;
 
 class LeaveRequestController extends Controller
 {
+    protected HolidayService $holidayService;
+
+    public function __construct(HolidayService $holidayService)
+    {
+        $this->holidayService = $holidayService;
+    }
     public function index()
     {
         $user = Auth::user();
@@ -43,7 +52,11 @@ class LeaveRequestController extends Controller
         }
 
         if ($validated['type'] === 'cuti' && $durationDays > 3) {
-            return back()->withErrors(['end_date' => 'Cuti maksimal 3 hari.'])->withInput();
+            return back()->withErrors(['end_date' => 'Cuti maksimal 3 hari per permohonan.'])->withInput();
+        }
+
+        if ($validated['type'] === 'cuti' && $durationDays > Auth::user()->remainingLeaveQuota()) {
+            return back()->withErrors(['type' => 'Sisa kuota cuti Anda tidak mencukupi (Sisa: ' . Auth::user()->remainingLeaveQuota() . ' hari).'])->withInput();
         }
 
         $documentPath = null;
@@ -92,15 +105,20 @@ class LeaveRequestController extends Controller
             abort(403);
         }
 
-        $leaveRequest->update([
-            'status' => 'approved',
-            'approved_by' => Auth::id(),
-            'approved_at' => now(),
-            'admin_note' => $request->input('admin_note'),
-        ]);
+        DB::transaction(function () use ($request, $leaveRequest) {
+            $leaveRequest->update([
+                'status' => 'approved',
+                'approved_by' => Auth::id(),
+                'approved_at' => now(),
+                'admin_note' => $request->input('admin_note'),
+            ]);
 
-        // Auto create attendance records for approved leave
-        $this->createAttendanceForApprovedLeave($leaveRequest);
+            // Auto create attendance records for approved leave
+            $this->createAttendanceForApprovedLeave($leaveRequest);
+        });
+
+        // Notify User (outside transaction — notification failure shouldn't rollback approval)
+        $leaveRequest->user->notify(new LeaveStatusNotification($leaveRequest));
 
         return redirect()->route('leaves.admin-list')->with('success', 'Izin berhasil disetujui.');
     }
@@ -122,6 +140,9 @@ class LeaveRequestController extends Controller
             'admin_note' => $validated['admin_note'],
         ]);
 
+        // Notify User
+        $leaveRequest->user->notify(new LeaveStatusNotification($leaveRequest));
+
         return redirect()->route('leaves.admin-list')->with('success', 'Izin berhasil ditolak.');
     }
 
@@ -131,16 +152,19 @@ class LeaveRequestController extends Controller
         $endDate = $leaveRequest->end_date;
 
         while ($currentDate <= $endDate) {
-            Attendance::firstOrCreate(
-                [
-                    'user_id' => $leaveRequest->user_id,
-                    'attendance_date' => $currentDate,
-                ],
-                [
-                    'status' => $leaveRequest->type,
-                    'note' => "Permohonan {$leaveRequest->type} disetujui",
-                ]
-            );
+            // Skip if holiday or weekend
+            if (!$this->holidayService->isHolidayOrWeekend($currentDate)) {
+                Attendance::firstOrCreate(
+                    [
+                        'user_id' => $leaveRequest->user_id,
+                        'attendance_date' => $currentDate,
+                    ],
+                    [
+                        'status' => $leaveRequest->type,
+                        'note' => "Permohonan {$leaveRequest->type} disetujui",
+                    ]
+                );
+            }
 
             $currentDate = $currentDate->addDay();
         }

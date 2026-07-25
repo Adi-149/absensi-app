@@ -24,8 +24,17 @@
                         <x-nav-link :href="route('attendances.dashboard')" :active="request()->routeIs('attendances.dashboard')">
                             {{ __('Dashboard') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('attendances.admin')" :active="request()->routeIs('attendances.admin')">
+                            {{ __('Data Absensi') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                            {{ __('Data Karyawan') }}
+                        </x-nav-link>
                         <x-nav-link :href="route('leaves.admin-list')" :active="request()->routeIs('leaves.admin-list')">
                             {{ __('Kelola Izin') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('shifts.index')" :active="request()->routeIs('shifts.*')">
+                            {{ __('Kelola Shift') }}
                         </x-nav-link>
                     @endif
                 </div>
@@ -92,8 +101,17 @@
                 <x-responsive-nav-link :href="route('attendances.dashboard')" :active="request()->routeIs('attendances.dashboard')">
                     {{ __('Dashboard') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('attendances.admin')" :active="request()->routeIs('attendances.admin')">
+                    {{ __('Data Absensi') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('users.index')" :active="request()->routeIs('users.*')">
+                    {{ __('Data Karyawan') }}
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('leaves.admin-list')" :active="request()->routeIs('leaves.admin-list')">
                     {{ __('Kelola Izin') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('shifts.index')" :active="request()->routeIs('shifts.*')">
+                    {{ __('Kelola Shift') }}
                 </x-responsive-nav-link>
             @endif
         </div>

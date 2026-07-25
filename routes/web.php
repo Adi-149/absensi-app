@@ -29,6 +29,14 @@ Route::middleware('auth')->group(function () {
     Route::get('/attendances/dashboard', [\App\Http\Controllers\AttendanceController::class, 'adminDashboard'])->name('attendances.dashboard');
     Route::get('/attendances/export/csv', [\App\Http\Controllers\AttendanceController::class, 'exportCSV'])->name('attendances.export.csv');
     Route::get('/attendances/export/pdf', [\App\Http\Controllers\AttendanceController::class, 'exportPDF'])->name('attendances.export.pdf');
+    Route::post('/attendances/face-enroll/{user}', [\App\Http\Controllers\AttendanceController::class, 'enrollFace'])->name('attendances.face-enroll');
+    Route::post('/attendances/face-train', [\App\Http\Controllers\AttendanceController::class, 'trainModel'])->name('attendances.face-train');
+    Route::post('/attendances/face-self-enroll', [\App\Http\Controllers\AttendanceController::class, 'selfEnrollFace'])->name('attendances.face-self-enroll');
+    Route::post('/attendances/reset-my-face', [\App\Http\Controllers\AttendanceController::class, 'resetMyFace'])->name('attendances.reset-my-face');
+
+    Route::get('/admin/users', [\App\Http\Controllers\UserController::class, 'index'])->name('users.index');
+    Route::post('/admin/users/{user}/reset-face', [\App\Http\Controllers\UserController::class, 'resetFace'])->name('users.reset-face');
+    Route::delete('/admin/users/{user}', [\App\Http\Controllers\UserController::class, 'destroy'])->name('users.destroy');
 
     Route::get('/leaves', [\App\Http\Controllers\LeaveRequestController::class, 'index'])->name('leaves.index');
     Route::get('/leaves/create', [\App\Http\Controllers\LeaveRequestController::class, 'create'])->name('leaves.create');
@@ -37,6 +45,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/leaves/admin/list', [\App\Http\Controllers\LeaveRequestController::class, 'adminList'])->name('leaves.admin-list');
     Route::post('/leaves/{leaveRequest}/approve', [\App\Http\Controllers\LeaveRequestController::class, 'approve'])->name('leaves.approve');
     Route::post('/leaves/{leaveRequest}/reject', [\App\Http\Controllers\LeaveRequestController::class, 'reject'])->name('leaves.reject');
+
+    Route::resource('shifts', \App\Http\Controllers\ShiftController::class);
 });
 
 require __DIR__.'/auth.php';

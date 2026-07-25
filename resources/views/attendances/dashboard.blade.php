@@ -76,47 +76,78 @@
                 </div>
             </div>
 
-            <!-- Daily Chart (for week/month view) -->
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Status Distribution (Donut Chart) -->
+                <div class="bg-white shadow-xl rounded-2xl p-6 border border-gray-100">
+                    <h3 class="text-xl font-extrabold text-gray-800 mb-6 flex items-center gap-2">
+                        <span class="w-2 h-8 bg-blue-600 rounded-full"></span>
+                        Komposisi Kehadiran
+                    </h3>
+                    <div class="relative" style="height: 300px;">
+                        <canvas id="statusDonutChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Attendance Trends (Line Chart) -->
+                <div class="bg-white shadow-xl rounded-2xl p-6 border border-gray-100">
+                    <h3 class="text-xl font-extrabold text-gray-800 mb-6 flex items-center gap-2">
+                        <span class="w-2 h-8 bg-green-600 rounded-full"></span>
+                        Tren Kehadiran ({{ ucfirst($period) }})
+                    </h3>
+                    <div class="relative" style="height: 300px;">
+                        <canvas id="attendanceTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Daily Table (Optional/Hidden for cleaner look, or kept below) -->
             @if($period !== 'today' && count($dailyStats) > 0)
-            <div class="bg-white shadow-sm rounded-lg p-6 mb-6">
-                <h3 class="text-lg font-semibold text-gray-900 mb-4">Grafik Absensi Harian</h3>
-                <div class="overflow-x-auto">
+            <div class="bg-white shadow-xl rounded-2xl p-6 mb-8 border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-extrabold text-gray-800 flex items-center gap-2">
+                        <span class="w-2 h-8 bg-indigo-600 rounded-full"></span>
+                        Detail Data Harian
+                    </h3>
+                    <button id="toggleTable" class="text-blue-600 font-bold hover:underline">Tampilkan/Sembunyikan Tabel</button>
+                </div>
+                <div id="statsTable" class="overflow-x-auto">
                     <table class="min-w-full text-sm">
-                        <thead class="bg-gray-100">
+                        <thead class="bg-gray-50">
                             <tr>
-                                <th class="px-4 py-2 text-left text-gray-700">Tanggal</th>
-                                <th class="px-4 py-2 text-center text-green-600">Hadir</th>
-                                <th class="px-4 py-2 text-center text-yellow-600">Sakit</th>
-                                <th class="px-4 py-2 text-center text-blue-600">Izin</th>
-                                <th class="px-4 py-2 text-center text-red-600">Alpha</th>
-                                <th class="px-4 py-2 text-center">Total</th>
+                                <th class="px-6 py-4 text-left font-black text-gray-600 uppercase tracking-wider">Tanggal</th>
+                                <th class="px-6 py-4 text-center font-black text-green-600 uppercase tracking-wider">Hadir</th>
+                                <th class="px-6 py-4 text-center font-black text-yellow-600 uppercase tracking-wider">Sakit</th>
+                                <th class="px-6 py-4 text-center font-black text-blue-600 uppercase tracking-wider">Izin</th>
+                                <th class="px-6 py-4 text-center font-black text-red-600 uppercase tracking-wider">Alpha</th>
+                                <th class="px-6 py-4 text-center font-black text-gray-900 uppercase tracking-wider">Total</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody class="divide-y divide-gray-100">
                             @foreach($dailyStats as $day)
-                            <tr class="border-b hover:bg-gray-50">
-                                <td class="px-4 py-2 font-medium">{{ $day['displayDate'] }}</td>
-                                <td class="px-4 py-2 text-center">
-                                    <span class="inline-flex items-center justify-center w-8 h-8 bg-green-100 text-green-700 rounded-full font-semibold">
+                            <tr class="hover:bg-blue-50/30 transition-colors">
+                                <td class="px-6 py-4 font-bold text-gray-700">{{ $day['displayDate'] }}</td>
+                                <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 bg-green-100 text-green-700 rounded-full font-black text-xs">
                                         {{ $day['hadir'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-center">
-                                    <span class="inline-flex items-center justify-center w-8 h-8 bg-yellow-100 text-yellow-700 rounded-full font-semibold">
+                                <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full font-black text-xs">
                                         {{ $day['sakit'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-center">
-                                    <span class="inline-flex items-center justify-center w-8 h-8 bg-blue-100 text-blue-700 rounded-full font-semibold">
+                                <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full font-black text-xs">
                                         {{ $day['izin'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-center">
-                                    <span class="inline-flex items-center justify-center w-8 h-8 bg-red-100 text-red-700 rounded-full font-semibold">
+                                <td class="px-6 py-4 text-center">
+                                    <span class="px-3 py-1 bg-red-100 text-red-700 rounded-full font-black text-xs">
                                         {{ $day['alpha'] }}
                                     </span>
                                 </td>
-                                <td class="px-4 py-2 text-center font-semibold">
+                                <td class="px-6 py-4 text-center font-black text-gray-900">
                                     {{ $day['hadir'] + $day['sakit'] + $day['izin'] + $day['alpha'] }}
                                 </td>
                             </tr>
@@ -127,70 +158,217 @@
             </div>
             @endif
 
-            <!-- Top Employees -->
-            @if(count($topEmployees) > 0)
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white shadow-sm rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4"> Karyawan Terbaik (Paling Hadir)</h3>
+            <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    // Data for Status Donut Chart
+                    const statusData = {
+                        labels: ['Hadir', 'Sakit', 'Izin', 'Alpha'],
+                        datasets: [{
+                            data: [
+                                {{ $stats['hadir'] }},
+                                {{ $stats['sakit'] }},
+                                {{ $stats['izin'] }},
+                                {{ $stats['alpha'] }}
+                            ],
+                            backgroundColor: [
+                                '#10b981', // green-500
+                                '#f59e0b', // yellow-500
+                                '#3b82f6', // blue-500
+                                '#ef4444'  // red-500
+                            ],
+                            borderWidth: 0,
+                            hoverOffset: 15
+                        }]
+                    };
+
+                    const statusConfig = {
+                        type: 'doughnut',
+                        data: statusData,
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        usePointStyle: true,
+                                        padding: 20,
+                                        font: {
+                                            weight: 'bold'
+                                        }
+                                    }
+                                }
+                            },
+                            cutout: '70%'
+                        }
+                    };
+
+                    new Chart(document.getElementById('statusDonutChart'), statusConfig);
+
+                    // Data for Attendance Trend Chart
+                    @if(count($dailyStats) > 0)
+                    const dailyLabels = {!! json_encode(array_column($dailyStats, 'displayDate')) !!};
+                    const hadirTrend = {!! json_encode(array_column($dailyStats, 'hadir')) !!};
+                    const alphaTrend = {!! json_encode(array_column($dailyStats, 'alpha')) !!};
+
+                    const trendConfig = {
+                        type: 'line',
+                        data: {
+                            labels: dailyLabels,
+                            datasets: [
+                                {
+                                    label: 'Hadir',
+                                    data: hadirTrend,
+                                    borderColor: '#10b981',
+                                    backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    borderWidth: 4,
+                                    pointRadius: 5,
+                                    pointBackgroundColor: '#10b981'
+                                },
+                                {
+                                    label: 'Alpha',
+                                    data: alphaTrend,
+                                    borderColor: '#ef4444',
+                                    backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                    fill: true,
+                                    tension: 0.4,
+                                    borderWidth: 4,
+                                    pointRadius: 5,
+                                    pointBackgroundColor: '#ef4444'
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                    labels: {
+                                        usePointStyle: true,
+                                        font: { weight: 'bold' }
+                                    }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        stepSize: 1,
+                                        font: { weight: 'bold' }
+                                    },
+                                    grid: {
+                                        display: false
+                                    }
+                                },
+                                x: {
+                                    ticks: {
+                                        font: { weight: 'bold' }
+                                    },
+                                    grid: {
+                                        display: false
+                                    }
+                                }
+                            }
+                        }
+                    };
+
+                    new Chart(document.getElementById('attendanceTrendChart'), trendConfig);
+                    @endif
+
+                    // Table Toggle
+                    const toggleBtn = document.getElementById('toggleTable');
+                    const statsTable = document.getElementById('statsTable');
+                    if(toggleBtn) {
+                        toggleBtn.addEventListener('click', () => {
+                            statsTable.classList.toggle('hidden');
+                        });
+                        // Start hidden for cleaner look
+                        statsTable.classList.add('hidden');
+                    }
+                });
+            </script>
+
+            <!-- Employee Stats Lists -->
+            @if(count($topEmployees) > 0 || count($bottomEmployees) > 0 || count($mostLateEmployees) > 0)
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Top Employees -->
+                <div class="bg-white shadow-sm rounded-lg p-6 border-t-4 border-green-500">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-green-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                        </svg>
+                        Terbaik (Paling Hadir)
+                    </h3>
                     <div class="space-y-3">
-                        @php $rank = 1; @endphp
-                        @foreach($topEmployees as $emp)
+                        @foreach($topEmployees as $idx => $emp)
                         <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
                             <div class="flex items-center gap-3">
-                                <span class="text-lg font-bold text-green-600">{{ $rank }}</span>
-                                <div>
-                                    <div class="font-medium text-gray-900">{{ $emp->user->name }}</div>
-                                    <div class="text-xs text-gray-600">{{ $emp->user->email }}</div>
-                                </div>
+                                <span class="text-sm font-black text-green-700 bg-white w-6 h-6 rounded-full flex items-center justify-center border border-green-200 shadow-sm">{{ $idx + 1 }}</span>
+                                <div class="font-bold text-gray-800 text-sm">{{ $emp->user->name }}</div>
                             </div>
                             <div class="text-right">
-                                <div class="text-xl font-bold text-green-600">{{ $emp->hadir_count }}</div>
-                                <div class="text-xs text-gray-600">hari</div>
+                                <span class="text-lg font-black text-green-700">{{ $emp->hadir_count }}</span>
+                                <span class="text-[10px] uppercase font-bold text-gray-500">hari</span>
                             </div>
                         </div>
-                        @php $rank++; @endphp
                         @endforeach
                     </div>
                 </div>
 
-                <!-- Bottom Employees -->
-                @if(count($bottomEmployees) > 0)
-                <div class="bg-white shadow-sm rounded-lg p-6">
-                    <h3 class="text-lg font-semibold text-gray-900 mb-4"> Perhatian (Paling Alpha)</h3>
+                <!-- Bottom Employees (Alpha) -->
+                <div class="bg-white shadow-sm rounded-lg p-6 border-t-4 border-red-500">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-red-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                        Perhatian (Paling Alpha)
+                    </h3>
                     <div class="space-y-3">
-                        @php $rank = 1; @endphp
-                        @foreach($bottomEmployees as $emp)
+                        @foreach($bottomEmployees as $idx => $emp)
                         <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
                             <div class="flex items-center gap-3">
-                                <span class="text-lg font-bold text-red-600">{{ $rank }}</span>
-                                <div>
-                                    <div class="font-medium text-gray-900">{{ $emp->user->name }}</div>
-                                    <div class="text-xs text-gray-600">{{ $emp->user->email }}</div>
-                                </div>
+                                <span class="text-sm font-black text-red-700 bg-white w-6 h-6 rounded-full flex items-center justify-center border border-red-200 shadow-sm">{{ $idx + 1 }}</span>
+                                <div class="font-bold text-gray-800 text-sm">{{ $emp->user->name }}</div>
                             </div>
                             <div class="text-right">
-                                <div class="text-xl font-bold text-red-600">{{ $emp->alpha_count }}</div>
-                                <div class="text-xs text-gray-600">alpha</div>
+                                <span class="text-lg font-black text-red-700">{{ $emp->alpha_count }}</span>
+                                <span class="text-[10px] uppercase font-bold text-gray-500">kali</span>
                             </div>
                         </div>
-                        @php $rank++; @endphp
                         @endforeach
                     </div>
                 </div>
-                @endif
+
+                <!-- Most Late Employees -->
+                <div class="bg-white shadow-sm rounded-lg p-6 border-t-4 border-orange-500">
+                    <h3 class="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-orange-500" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd" />
+                        </svg>
+                        Sering Terlambat
+                    </h3>
+                    <div class="space-y-3">
+                        @foreach($mostLateEmployees as $idx => $emp)
+                        <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                            <div class="flex items-center gap-3">
+                                <span class="text-sm font-black text-orange-700 bg-white w-6 h-6 rounded-full flex items-center justify-center border border-orange-200 shadow-sm">{{ $idx + 1 }}</span>
+                                <div class="font-bold text-gray-800 text-sm">{{ $emp->user->name }}</div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-lg font-black text-orange-700">{{ $emp->late_count }}</span>
+                                <span class="text-[10px] uppercase font-bold text-gray-500">kali</span>
+                            </div>
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
             </div>
             @endif
 
-            <!-- Navigation -->
-            <div class="mt-6 space-y-2">
-                <a href="{{ route('attendances.admin') }}" class="inline-block text-blue-600 hover:underline">
-                     Lihat Laporan Lengkap
-                </a>
-                <br>
-                <a href="{{ route('attendances.index') }}" class="inline-block text-gray-600 hover:underline">
-                     Kembali ke Absensi
-                </a>
-            </div>
         </div>
     </div>
 </x-app-layout>

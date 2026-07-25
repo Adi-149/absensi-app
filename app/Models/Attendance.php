@@ -31,4 +31,22 @@ class Attendance extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function effectiveWorkingHours()
+    {
+        if (!$this->time_in || !$this->time_out) {
+            return '-';
+        }
+
+        $duration = $this->time_in->diff($this->time_out);
+        
+        $hours = $duration->h + ($duration->days * 24);
+        $minutes = $duration->i;
+
+        if ($hours > 0) {
+            return "{$hours}j {$minutes}m";
+        }
+        
+        return "{$minutes}m";
+    }
 }

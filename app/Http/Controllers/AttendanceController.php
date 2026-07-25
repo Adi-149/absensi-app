@@ -2,13 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AttendancesExport;
 use App\Models\Attendance;
+use App\Services\AttendanceService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AttendanceController extends Controller
 {
+    protected AttendanceService $attendanceService;
+
+    public function __construct(AttendanceService $attendanceService)
+    {
+        $this->attendanceService = $attendanceService;
+    }
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -29,14 +38,22 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         if ($user->isAdmin()) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Admin tidak diperbolehkan melakukan absensi.'], 403);
             return redirect()->back()->with('error', 'Admin tidak diperbolehkan melakukan absensi.');
+        }
+
+        // Network Validation
+        if (!$this->attendanceService->isWithinOfficeNetwork($request->ip())) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Anda harus terhubung ke Wi-Fi Kantor untuk melakukan absensi.'], 403);
+            return redirect()->back()->with('error', 'Anda harus terhubung ke Wi-Fi Kantor untuk melakukan absensi.');
         }
 
         $today = today();
         $now = now();
-        $currentTime = $now->format('H:i');
-        $startTime = '07:00'; // Jam mulai kerja
-        $lateTime = '07:30';  // Batas telat
+        $currentTime = $now->format('H:i:s');
+        
+        $shift = $this->attendanceService->resolveShift($user);
+        $statusInfo = $this->attendanceService->determineCheckInStatus($shift, $currentTime);
 
         // Cek apakah sudah check-in hari ini
         $attendance = Attendance::where('user_id', $user->id)
@@ -44,6 +61,7 @@ class AttendanceController extends Controller
                                 ->first();
 
         if ($attendance && $attendance->time_in) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Anda sudah melakukan check-in hari ini.'], 422);
             return redirect()->route('attendances.index')->with('warning', 'Anda sudah melakukan check-in hari ini.');
         }
 
@@ -56,35 +74,35 @@ class AttendanceController extends Controller
             ]);
         }
 
-        // Tentukan status berdasarkan waktu
-        $status = 'hadir';
-        $message = 'Check-in berhasil.';
+        // Handle Image Upload via Service
+        $imagePath = $this->attendanceService->storeImage($request->input('image'), 'checkin', $user->id);
 
-        if ($currentTime > $lateTime) {
-            // Setelah 07:30 dianggap telat
-            $status = 'telat';
-            $message = 'Check-in berhasil, tetapi Anda TELAT (setelah 07:30).';
-        }
-
-        // Handle Image Upload
-        $imagePath = null;
-        if ($request->has('image')) {
-            $imageData = $request->input('image');
-            $imageData = str_replace('data:image/png;base64,', '', $imageData);
-            $imageData = str_replace(' ', '+', $imageData);
-            $imageName = 'checkin_' . $user->id . '_' . time() . '.png';
-            $imagePath = 'attendance/' . $imageName;
-            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+        // Face Recognition Verification
+        $faceResult = $this->attendanceService->verifyFace($user->id, $imagePath);
+        if (!$faceResult['match']) {
+            $errorMsg = $faceResult['message'] ?? 'Wajah tidak cocok atau tidak terdeteksi. Silakan coba lagi.';
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => $errorMsg, 'confidence' => $faceResult['confidence'] ?? null], 422);
+            return redirect()->route('attendances.index')->with('error', $errorMsg);
         }
 
         $attendance->update([
             'time_in' => $now,
-            'status' => $status,
+            'status' => $statusInfo['status'],
             'image_in' => $imagePath,
             'ip_address' => $request->ip(),
         ]);
 
-        return redirect()->route('attendances.index')->with('success', $message);
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => $statusInfo['message'],
+                'status' => $statusInfo['status'],
+                'time_in' => $now->format('H:i:s'),
+                'attendance_date' => $today->format('d M Y'),
+            ]);
+        }
+
+        return redirect()->route('attendances.index')->with('success', $statusInfo['message']);
     }
 
     public function checkOut(Request $request)
@@ -92,45 +110,64 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         if ($user->isAdmin()) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Admin tidak diperbolehkan melakukan absensi.'], 403);
             return redirect()->back()->with('error', 'Admin tidak diperbolehkan melakukan absensi.');
+        }
+
+        // Network Validation
+        if (!$this->attendanceService->isWithinOfficeNetwork($request->ip())) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Anda harus terhubung ke Wi-Fi Kantor untuk melakukan absensi.'], 403);
+            return redirect()->back()->with('error', 'Anda harus terhubung ke Wi-Fi Kantor untuk melakukan absensi.');
         }
 
         $today = today();
         $now = now();
-        $currentTime = $now->format('H:i');
-        $checkOutTime = '16:00'; // Jam keluar kerja (4 PM)
+        $currentTime = $now->format('H:i:s');
+        
+        $shift = $this->attendanceService->resolveShift($user);
+        $checkoutError = $this->attendanceService->validateCheckOut($shift, $currentTime);
+
+        if ($checkoutError) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => $checkoutError], 422);
+            return redirect()->route('attendances.index')->with('error', $checkoutError);
+        }
 
         $attendance = Attendance::where('user_id', $user->id)->where('attendance_date', $today)->first();
 
         if (!$attendance || !$attendance->time_in) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Silakan check-in terlebih dahulu.'], 422);
             return redirect()->route('attendances.index')->with('error', 'Silakan check-in terlebih dahulu.');
         }
 
         if ($attendance->time_out) {
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => 'Anda sudah melakukan check-out hari ini.'], 422);
             return redirect()->route('attendances.index')->with('warning', 'Anda sudah melakukan check-out hari ini.');
         }
 
-        // Cek apakah waktu sudah mencapai jam check-out (16:00)
-        if ($currentTime < $checkOutTime) {
-            return redirect()->route('attendances.index')->with('error', 'Anda belum boleh check-out. Check-out hanya bisa dilakukan setelah jam 16:00 (4 PM).');
-        }
+        // Handle Image Upload via Service
+        $imagePath = $this->attendanceService->storeImage($request->input('image'), 'checkout', $user->id);
 
-        // Handle Image Upload
-        $imagePath = null;
-        if ($request->has('image')) {
-            $imageData = $request->input('image');
-            $imageData = str_replace('data:image/png;base64,', '', $imageData);
-            $imageData = str_replace(' ', '+', $imageData);
-            $imageName = 'checkout_' . $user->id . '_' . time() . '.png';
-            $imagePath = 'attendance/' . $imageName;
-            \Illuminate\Support\Facades\Storage::disk('public')->put($imagePath, base64_decode($imageData));
+        // Face Recognition Verification
+        $faceResult = $this->attendanceService->verifyFace($user->id, $imagePath);
+        if (!$faceResult['match']) {
+            $errorMsg = $faceResult['message'] ?? 'Wajah tidak cocok atau tidak terdeteksi. Silakan coba lagi.';
+            if ($request->ajax()) return response()->json(['success' => false, 'message' => $errorMsg, 'confidence' => $faceResult['confidence'] ?? null], 422);
+            return redirect()->route('attendances.index')->with('error', $errorMsg);
         }
 
         $attendance->update([
             'time_out' => $now,
             'image_out' => $imagePath,
-            'ip_address' => $request->ip(), // Update IP for checkout as well
+            'ip_address' => $request->ip(),
         ]);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Check-out berhasil.',
+                'time_out' => $now->format('H:i:s'),
+            ]);
+        }
 
         return redirect()->route('attendances.index')->with('success', 'Check-out berhasil.');
     }
@@ -228,6 +265,16 @@ class AttendanceController extends Controller
             ->limit(5)
             ->get();
 
+        // Most late employees
+        $mostLateEmployees = Attendance::where('status', 'telat')
+            ->whereBetween('attendance_date', [$startDate, $endDate])
+            ->with('user')
+            ->selectRaw('user_id, COUNT(*) as late_count')
+            ->groupBy('user_id')
+            ->orderByDesc('late_count')
+            ->limit(5)
+            ->get();
+
         return view('attendances.dashboard', compact(
             'period',
             'stats',
@@ -235,6 +282,7 @@ class AttendanceController extends Controller
             'totalUsers',
             'topEmployees',
             'bottomEmployees',
+            'mostLateEmployees',
             'startDate',
             'endDate',
             'today'
@@ -247,37 +295,12 @@ class AttendanceController extends Controller
         $endDate = Carbon::parse($request->input('end_date', today()));
         $userId = $request->input('user_id', null);
 
-        $query = Attendance::with('user')
-            ->whereBetween('attendance_date', [$startDate, $endDate]);
-
-        if ($userId) {
-            $query->where('user_id', $userId);
-        }
-
-        $attendances = $query->get();
-
-        // Generate CSV
-        $csv = "Tanggal,Nama Karyawan,Email,Masuk,Pulang,Status,Catatan\n";
-        foreach ($attendances as $attendance) {
-            $csv .= sprintf(
-                '"%s","%s","%s","%s","%s","%s","%s"' . "\n",
-                $attendance->attendance_date->format('d-m-Y'),
-                $attendance->user->name,
-                $attendance->user->email,
-                $attendance->time_in ? $attendance->time_in->format('H:i:s') : '',
-                $attendance->time_out ? $attendance->time_out->format('H:i:s') : '',
-                ucfirst($attendance->status),
-                $attendance->note ?? ''
-            );
-        }
-
-        return response(
-            $csv,
-            200,
-            [
-                'Content-Type' => 'text/csv; charset=UTF-8',
-                'Content-Disposition' => 'attachment; filename="absensi_' . now()->format('Y-m-d') . '.csv"',
-            ]
+        $fileName = 'absensi_' . now()->format('Y-m-d') . '.csv';
+        
+        return Excel::download(
+            new AttendancesExport($startDate, $endDate, $userId), 
+            $fileName, 
+            \Maatwebsite\Excel\Excel::CSV
         );
     }
 
@@ -299,5 +322,83 @@ class AttendanceController extends Controller
         $user = Auth::user();
 
         return view('attendances.export-pdf', compact('attendances', 'startDate', 'endDate', 'user'));
+    }
+    public function enrollFace(Request $request, \App\Models\User $user)
+    {
+        $request->validate(['image' => 'required']);
+
+        $imagePath = $this->attendanceService->storeImage($request->image, 'faces/user', $user->id);
+        
+        // Fix path to be user_id based as expected by script
+        $newPath = "faces/user_{$user->id}.png";
+        \Illuminate\Support\Facades\Storage::disk('public')->move($imagePath, $newPath);
+
+        $user->update(['face_master' => $newPath]);
+
+        return redirect()->back()->with('success', 'Foto Master Wajah berhasil disimpan. Jangan lupa untuk Sync Model.');
+    }
+
+    public function trainModel()
+    {
+        $pythonPath = config('app.python_path', 'python');
+        $scriptPath = base_path('python_scripts/recognizer.py');
+        
+        $result = \Illuminate\Support\Facades\Process::env([
+            'SystemRoot' => getenv('SystemRoot') ?: 'C:\\Windows',
+            'PATH' => getenv('PATH'),
+        ])->run([$pythonPath, $scriptPath, 'train']);
+        
+        if ($result->successful()) {
+            $output = json_decode($result->output(), true);
+            return redirect()->back()->with('success', $output['message'] ?? 'Model berhasil dilatih.');
+        }
+
+        return redirect()->back()->with('error', 'Gagal melatih model: ' . $result->errorOutput());
+    }
+
+    public function selfEnrollFace(Request $request)
+    {
+        $request->validate(['image' => 'required']);
+        $user = Auth::user();
+
+        $imagePath = $this->attendanceService->storeImage($request->image, 'faces/user', $user->id);
+        
+        // Fix path to be user_id based as expected by script
+        $newPath = "faces/user_{$user->id}.png";
+        \Illuminate\Support\Facades\Storage::disk('public')->move($imagePath, $newPath);
+
+        $user->update(['face_master' => $newPath]);
+
+        // Auto-train model so user can immediately check-in
+        $pythonPath = config('app.python_path', 'python');
+        $scriptPath = base_path('python_scripts/recognizer.py');
+        \Illuminate\Support\Facades\Process::env([
+            'SystemRoot' => getenv('SystemRoot') ?: 'C:\\Windows',
+            'PATH' => getenv('PATH'),
+        ])->run([$pythonPath, $scriptPath, 'train']);
+
+        return response()->json(['success' => true, 'message' => 'Wajah Anda berhasil didaftarkan. Anda sekarang dapat melakukan absensi.']);
+    }
+
+    public function resetMyFace()
+    {
+        $user = Auth::user();
+        if ($user->face_master) {
+            // Delete file
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->face_master);
+            
+            // Set face_master to null
+            $user->update(['face_master' => null]);
+            
+            // Retrain the model
+            $pythonPath = config('app.python_path', 'python');
+            $scriptPath = base_path('python_scripts/recognizer.py');
+            \Illuminate\Support\Facades\Process::env([
+                'SystemRoot' => getenv('SystemRoot') ?: 'C:\\Windows',
+                'PATH' => getenv('PATH'),
+            ])->run([$pythonPath, $scriptPath, 'train']);
+        }
+
+        return redirect()->route('attendances.index')->with('success', 'Master wajah berhasil direset. Silakan daftarkan wajah baru Anda.');
     }
 }

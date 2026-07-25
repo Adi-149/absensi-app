@@ -15,20 +15,27 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
         User::factory()->create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
+            'name' => 'Admin',
+            'email' => 'admin@gmail.com',
             'role' => 'admin',
-            'password' => 'password',
+            'password' => bcrypt('sandi1234'),
         ]);
 
         User::factory()->create([
-            'name' => 'Karyawan Biasa',
-            'email' => 'karyawan@example.com',
+            'name' => 'Adil',
+            'email' => 'adil@gmail.com',
             'role' => 'karyawan',
-            'password' => 'password',
+            'password' => bcrypt('sandi1234'),
         ]);
+
+        User::factory()->create([
+            'name' => 'Faris',
+            'email' => 'faris@gmail.com',
+            'role' => 'karyawan',
+            'password' => bcrypt('sandi1234'),
+        ]);
+
+        $this->call(ShiftSeeder::class);
     }
 }
