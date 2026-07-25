@@ -220,11 +220,18 @@
             btn.innerHTML = "Sedang Mendaftarkan...";
             btn.disabled = true;
 
-            // Perbaiki brightness/contrast agar tidak gelap
+            // Set canvas size dari dimensi video aktual agar tidak terpotong
+            const vw = video.videoWidth  || 640;
+            const vh = video.videoHeight || 480;
+            canvas.width  = vw;
+            canvas.height = vh;
+
+            // Gambar frame video (mirror horizontal + brightness boost)
             context.save();
             context.filter = 'brightness(1.3) contrast(1.2)';
+            context.translate(vw, 0);
             context.scale(-1, 1);
-            context.drawImage(video, -400, 0, 400, 300);
+            context.drawImage(video, 0, 0, vw, vh);
             context.restore();
 
             const imageData = canvas.toDataURL('image/png');
@@ -277,12 +284,18 @@
             });
 
             try {
-                // Capture image
+                // Capture image — gunakan dimensi video aktual agar tidak terpotong
                 const context = canvas.getContext('2d');
+                const vw = video.videoWidth  || 640;
+                const vh = video.videoHeight || 480;
+                canvas.width  = vw;
+                canvas.height = vh;
+
                 context.save();
                 context.filter = 'brightness(1.3) contrast(1.2)';
+                context.translate(vw, 0);
                 context.scale(-1, 1);
-                context.drawImage(video, -400, 0, 400, 300);
+                context.drawImage(video, 0, 0, vw, vh);
                 context.restore();
                 
                 const dataURL = canvas.toDataURL('image/png');
