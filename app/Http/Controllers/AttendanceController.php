@@ -324,20 +324,78 @@ class AttendanceController extends Controller
 
         return view('attendances.export-pdf', compact('attendances', 'startDate', 'endDate', 'user'));
     }
+    /**
+     * Enroll single photo (LEGACY — admin enroll 1 foto).
+     * Masih dipertahankan untuk kompatibilitas.
+     */
     public function enrollFace(Request $request, \App\Models\User $user)
     {
         $request->validate(['image' => 'required']);
 
         $imagePath = $this->attendanceService->storeImage($request->image, 'faces/user', $user->id);
-        
-        // Fix path to be user_id based as expected by script
-        $newPath = "faces/user_{$user->id}.png";
+        $newPath   = "faces/user_{$user->id}.png";
         \Illuminate\Support\Facades\Storage::disk('public')->move($imagePath, $newPath);
-
         $user->update(['face_master' => $newPath]);
 
-        return redirect()->back()->with('success', 'Foto Master Wajah berhasil disimpan. Jangan lupa untuk Sync Model.');
+        return redirect()->back()->with('success', 'Foto master wajah disimpan. Jangan lupa Sync Model.');
     }
+
+    /**
+     * Enroll satu foto dari wizard 5-langkah (admin enroll karyawan).
+     * Body JSON: { image: base64, sample_index: 1..5, user_id: int }
+     */
+    public function enrollFaceMulti(Request $request, \App\Models\User $user)
+    {
+        $request->validate([
+            'image'        => 'required|string',
+            'sample_index' => 'required|integer|min:1|max:5',
+        ]);
+
+        $idx     = (int) $request->sample_index;
+        $dir     = "faces/user_{$user->id}";
+        $tmpPath = $this->attendanceService->storeImage($request->image, $dir . '/tmp', $idx);
+        $newPath = "{$dir}/sample_{$idx}.png";
+
+        \Illuminate\Support\Facades\Storage::disk('public')->move($tmpPath, $newPath);
+
+        // Update face_master to point at folder (marker)
+        $user->update(['face_master' => $dir]);
+
+        return response()->json([
+            'success'       => true,
+            'sample_index'  => $idx,
+            'message'       => $idx < 5
+                ? "Foto {$idx}/5 tersimpan. Lanjutkan ke pose berikutnya."
+                : "Semua 5 foto berhasil disimpan.",
+        ]);
+    }
+
+    /**
+     * Self-enroll multi-foto: karyawan enroll dirinya sendiri via wizard.
+     */
+    public function selfEnrollFaceMulti(Request $request)
+    {
+        $request->validate([
+            'image'        => 'required|string',
+            'sample_index' => 'required|integer|min:1|max:5',
+        ]);
+
+        $user    = \Illuminate\Support\Facades\Auth::user();
+        $idx     = (int) $request->sample_index;
+        $dir     = "faces/user_{$user->id}";
+        $tmpPath = $this->attendanceService->storeImage($request->image, $dir . '/tmp', $idx);
+        $newPath = "{$dir}/sample_{$idx}.png";
+
+        \Illuminate\Support\Facades\Storage::disk('public')->move($tmpPath, $newPath);
+        $user->update(['face_master' => $dir]);
+
+        if ($idx === 5) {
+            return response()->json(['success' => true, 'done' => true,  'message' => 'Semua foto wajah berhasil disimpan.']);
+        }
+
+        return response()->json(['success' => true, 'done' => false, 'sample_index' => $idx]);
+    }
+
 
     public function trainModel()
     {

@@ -284,14 +284,11 @@
                     <!-- Login Button -->
                     <button type="submit" class="login-button">Masuk</button>
 
-                    <!-- Footer Links -->
-                    <div class="login-footer">
-                        @if (Route::has('password.request'))
-                            <a href="{{ route('password.request') }}">Lupa Password?</a>
-                        @endif
-                        @if (Route::has('register'))
-                            <a href="{{ route('register') }}">Daftar Akun Baru</a>
-                        @endif
+                    <!-- Footer Links (Hanya tombol kembali ke Kiosk) -->
+                    <div class="login-footer" style="justify-content: center;">
+                        <a href="{{ route('kiosk') }}" style="display: flex; align-items: center; gap: 5px; font-size: 0.9rem;">
+                            ⬅️ Kembali ke Kiosk
+                        </a>
                     </div>
                 </form>
             </div>

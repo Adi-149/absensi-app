@@ -9,9 +9,9 @@ class UserController extends Controller
 {
     public function index()
     {
-        // Only show non-admin users for "Data Karyawan" or all users
         $users = User::with('shift')->where('role', '!=', 'admin')->get();
-        return view('admin.users.index', compact('users'));
+        $shifts = \App\Models\Shift::all();
+        return view('admin.users.index', compact('users', 'shifts'));
     }
 
     public function destroy(User $user)
@@ -20,11 +20,57 @@ class UserController extends Controller
         return redirect()->back()->with('success', 'Karyawan berhasil dihapus.');
     }
 
+    public function update(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'name'     => 'required|string|max:255',
+            'email'    => 'required|email|max:255|unique:users,email,' . $user->id,
+            'shift_id' => 'nullable|exists:shifts,id',
+            'face_1'   => 'nullable|image|max:2048',
+            'face_2'   => 'nullable|image|max:2048',
+            'face_3'   => 'nullable|image|max:2048',
+            'face_4'   => 'nullable|image|max:2048',
+            'face_5'   => 'nullable|image|max:2048',
+        ]);
+
+        $user->update([
+            'name'     => $validated['name'],
+            'email'    => $validated['email'],
+            'shift_id' => $validated['shift_id'],
+        ]);
+
+        // Cek jika ada file wajah yang diunggah
+        $hasFaces = false;
+        $dir = "faces/user_{$user->id}";
+
+        for ($i = 1; $i <= 5; $i++) {
+            if ($request->hasFile("face_{$i}")) {
+                $hasFaces = true;
+                $file = $request->file("face_{$i}");
+                
+                // Simpan langsung dengan nama sample_N.png
+                $file->storeAs($dir, "sample_{$i}.png", 'public');
+            }
+        }
+
+        if ($hasFaces) {
+            $user->update(['face_master' => $dir]);
+        }
+
+        return redirect()->back()->with('success', 'Data karyawan dan foto wajah berhasil diperbarui. Silakan tekan tombol SYNC MODEL AI.');
+    }
+
     public function resetFace(User $user)
     {
         if ($user->face_master) {
-            // Delete the file from public disk
-            \Illuminate\Support\Facades\Storage::disk('public')->delete($user->face_master);
+            // Delete file or folder from public disk
+            if (strpos($user->face_master, 'faces/user_') === 0 && !strpos($user->face_master, '.png')) {
+                // It is a directory
+                \Illuminate\Support\Facades\Storage::disk('public')->deleteDirectory($user->face_master);
+            } else {
+                // It is a file
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($user->face_master);
+            }
             
             // Set face_master to null
             $user->update(['face_master' => null]);
@@ -38,6 +84,6 @@ class UserController extends Controller
             ])->run([$pythonPath, $scriptPath, 'train']);
         }
 
-        return redirect()->back()->with('success', 'Foto Master Wajah karyawan berhasil direset. Karyawan harus mendaftarkan wajah kembali.');
+        return redirect()->back()->with('success', 'Data wajah karyawan berhasil dihapus. Silakan lakukan pendaftaran wajah baru.');
     }
 }

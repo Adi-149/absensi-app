@@ -45,7 +45,7 @@ class LeaveRequestController extends Controller
         // Validasi durasi berdasarkan tipe permohonan
         $startDate = Carbon::parse($validated['start_date']);
         $endDate = Carbon::parse($validated['end_date']);
-        $durationDays = $endDate->diffInDays($startDate) + 1;
+        $durationDays = $startDate->diffInDays($endDate) + 1;
 
         if ($validated['type'] === 'sakit' && $durationDays > 7) {
             return back()->withErrors(['end_date' => 'Izin sakit maksimal 7 hari (1 minggu).'])->withInput();

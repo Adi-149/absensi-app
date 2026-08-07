@@ -215,4 +215,72 @@ class AttendanceService
             'message'    => $output['message'] ?? ($match ? 'Wajah dikenali.' : 'Wajah tidak cocok.'),
         ];
     }
+
+    /**
+     * Identify who the person in the image is (kiosk mode — no user_id input needed).
+     * Returns user_id if the face is recognized with sufficient confidence.
+     *
+     * @param string|null $imagePath (Relative to storage/app/public)
+     * @return array ['success' => bool, 'match' => bool, 'user_id' => int|null, 'confidence' => float|null, 'message' => string]
+     */
+    public function identifyFace(?string $imagePath): array
+    {
+        if (!$imagePath) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'user_id' => null,
+                'message' => 'Foto selfie tidak ditemukan. Silakan ulangi.',
+            ];
+        }
+
+        $modelPath = storage_path('app/face_models/trainer.yml');
+        if (!file_exists($modelPath)) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'user_id' => null,
+                'message' => 'Model pengenalan wajah belum dilatih. Hubungi Admin.',
+            ];
+        }
+
+        $pythonPath = config('app.python_path', 'python');
+        $scriptPath = base_path('python_scripts/recognizer.py');
+
+        $result = Process::env([
+            'SystemRoot'     => getenv('SystemRoot') ?: 'C:\\Windows',
+            'PATH'           => getenv('PATH'),
+            'FACE_THRESHOLD' => (string) config('app.face_threshold', 120.0),
+        ])->run([$pythonPath, $scriptPath, 'identify', $imagePath]);
+
+        if (!$result->successful()) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'user_id' => null,
+                'message' => 'Gagal menjalankan verifikasi wajah. Coba lagi atau hubungi Admin.',
+            ];
+        }
+
+        $output = json_decode(trim($result->output()), true);
+
+        if (!is_array($output) || !($output['success'] ?? false)) {
+            return [
+                'success' => false,
+                'match'   => false,
+                'user_id' => null,
+                'message' => $output['message'] ?? 'Respons verifikasi wajah tidak valid.',
+            ];
+        }
+
+        $match = ($output['match'] ?? false) === true;
+
+        return [
+            'success'    => true,
+            'match'      => $match,
+            'user_id'    => $match ? ($output['user_id'] ?? null) : null,
+            'confidence' => $output['confidence'] ?? null,
+            'message'    => $output['message'] ?? ($match ? 'Wajah dikenali.' : 'Wajah tidak dikenali.'),
+        ];
+    }
 }

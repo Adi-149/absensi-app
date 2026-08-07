@@ -57,22 +57,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr class="bg-indigo-50 border-b">
-                                    <td colspan="11" class="px-6 py-4">
-                                        <div class="flex justify-between items-center">
-                                            <span class="text-sm font-bold text-indigo-700 uppercase tracking-widest italic">AI Face Recognition Control</span>
-                                            <form action="{{ route('attendances.face-train') }}" method="POST">
-                                                @csrf
-                                                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg font-black text-xs hover:bg-indigo-700 shadow-lg transform hover:scale-105 transition-all flex items-center gap-2">
-                                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-                                                        <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
-                                                    </svg>
-                                                    SYNC MODEL AI (LBPH)
-                                                </button>
-                                            </form>
-                                        </div>
-                                    </td>
-                                </tr>
+
                                 @forelse($attendances as $idx => $attendance)
                                     <tr class="@if($idx % 2 === 0) bg-white @else bg-gray-50 @endif border-b hover:bg-blue-50 transition-colors">
                                         <td class="px-6 py-3 font-medium text-gray-900">{{ $attendance->user->name }}</td>

@@ -14,9 +14,20 @@
                             <h3 class="text-2xl font-black text-gray-900">Daftar Karyawan</h3>
                             <p class="text-sm text-gray-500 font-medium">Kelola data profil dan verifikasi wajah karyawan.</p>
                         </div>
-                        <div class="px-4 py-2 bg-indigo-50 rounded-xl border border-indigo-100">
-                            <span class="text-indigo-700 font-black">{{ $users->count() }}</span>
-                            <span class="text-indigo-600 text-xs font-bold uppercase ml-1">Karyawan Terdaftar</span>
+                        <div class="flex items-center gap-3">
+                            <form action="{{ route('attendances.face-train') }}" method="POST">
+                                @csrf
+                                <button type="submit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-xs hover:bg-indigo-700 shadow-md transform hover:scale-105 transition-all flex items-center gap-2">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3 3L20 6" />
+                                    </svg>
+                                    SYNC MODEL AI
+                                </button>
+                            </form>
+                            <div class="px-4 py-2 bg-indigo-50 rounded-xl border border-indigo-100">
+                                <span class="text-indigo-700 font-black">{{ $users->count() }}</span>
+                                <span class="text-indigo-600 text-xs font-bold uppercase ml-1">Karyawan Terdaftar</span>
+                            </div>
                         </div>
                     </div>
 
@@ -28,7 +39,6 @@
                                     <th class="px-6 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">Email</th>
                                     <th class="px-6 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">Shift</th>
                                     <th class="px-6 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">Status Wajah</th>
-                                    <th class="px-6 py-4 text-xs font-black text-gray-500 uppercase tracking-widest">Foto Master</th>
                                     <th class="px-6 py-4 text-xs font-black text-gray-500 uppercase tracking-widest text-right">Aksi</th>
                                 </tr>
                             </thead>
@@ -71,36 +81,21 @@
                                             </span>
                                         @endif
                                     </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        @if($user->face_master)
-                                            <div class="relative group w-12 h-12">
-                                                <img src="{{ asset('storage/' . $user->face_master) }}" class="w-12 h-12 rounded-lg object-cover border-2 border-indigo-100 shadow-sm transition-all group-hover:scale-110">
-                                                <div class="absolute inset-0 bg-black bg-opacity-40 opacity-0 group-hover:opacity-100 transition-opacity rounded-lg flex items-center justify-center">
-                                                    <a href="{{ asset('storage/' . $user->face_master) }}" target="_blank" class="text-white">
-                                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                                            <path d="M10 12a2 2 0 100-4 2 2 0 000 4z" />
-                                                            <path fill-rule="evenodd" d="M.458 10C1.732 5.943 5.522 3 10 3s8.268 2.943 9.542 7c-1.274 4.057-5.064 7-9.542 7S1.732 14.057.458 10zM14 10a4 4 0 11-8 0 4 4 0 018 0z" clip-rule="evenodd" />
-                                                        </svg>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        @else
-                                            <div class="w-12 h-12 rounded-lg bg-gray-100 border-2 border-dashed border-gray-200 flex items-center justify-center text-gray-400">
-                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
-                                                </svg>
-                                            </div>
-                                        @endif
-                                    </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                         <div class="flex justify-end gap-2">
+                                            <!-- Tombol Edit & Enroll Wajah -->
+                                            <button onclick="openEditModal({{ $user->id }})" title="Edit Karyawan" class="p-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
+                                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                                </svg>
+                                            </button>
+
                                             @if($user->face_master)
-                                            <form action="{{ route('users.reset-face', $user) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin me-reset master wajah karyawan ini?')">
+                                            <form action="{{ route('users.reset-face', $user) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin me-reset data wajah karyawan ini?')">
                                                 @csrf
-                                                <button type="submit" title="Reset Wajah" class="p-2 bg-amber-50 text-amber-600 rounded-lg hover:bg-amber-600 hover:text-white transition-all shadow-sm">
+                                                <button type="submit" title="Hapus Wajah" class="p-2 bg-amber-50 text-amber-600 rounded-lg hover:bg-amber-600 hover:text-white transition-all shadow-sm">
                                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.21 7.89M9 11l3 3L20 6" />
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                                                     </svg>
                                                 </button>
                                             </form>
@@ -115,6 +110,97 @@
                                                 </button>
                                             </form>
                                         </div>
+
+                                        <!-- Edit Modal Per Karyawan -->
+                                        <div id="edit-modal-{{ $user->id }}" class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm hidden items-center justify-center z-50 transition-all">
+                                            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden text-left transform scale-95 transition-all max-h-[90vh] flex flex-col">
+                                                <div class="px-6 py-4 bg-indigo-600 text-white flex justify-between items-center flex-shrink-0">
+                                                    <h3 class="font-bold text-lg">📝 Edit Karyawan & Sampel Wajah</h3>
+                                                    <button onclick="closeEditModal({{ $user->id }})" class="text-white hover:text-indigo-200 text-xl font-bold">✕</button>
+                                                </div>
+                                                <form action="{{ route('users.update', $user) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-5 overflow-y-auto flex-1">
+                                                    @csrf
+                                                    @method('PUT')
+                                                    
+                                                    <!-- Data Diri -->
+                                                    <div class="grid grid-cols-3 gap-4">
+                                                        <div>
+                                                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Nama Lengkap</label>
+                                                            <input type="text" name="name" value="{{ $user->name }}" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Alamat Email</label>
+                                                            <input type="email" name="email" value="{{ $user->email }}" required class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                                        </div>
+                                                        <div>
+                                                            <label class="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1">Shift Kerja</label>
+                                                            <select name="shift_id" class="w-full rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 text-sm">
+                                                                <option value="">Default (Tanpa Shift)</option>
+                                                                @foreach($shifts as $shift)
+                                                                    <option value="{{ $shift->id }}" {{ $user->shift_id == $shift->id ? 'selected' : '' }}>{{ $shift->name }} ({{ $shift->working_hours }})</option>
+                                                                @endforeach
+                                                            </select>
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Upload Wajah Manual secara Horizontal -->
+                                                    <div class="pt-4 border-t border-gray-100">
+                                                        <h4 class="text-xs font-black uppercase tracking-wider text-indigo-700 mb-4">Upload 5 Sampel Wajah (Horizontal Grid)</h4>
+                                                        
+                                                        <div class="grid grid-cols-5 gap-4">
+                                                            @php
+                                                                $poses = [
+                                                                    1 => ['label' => '1. Lurus (😐)', 'emoji' => '😐'],
+                                                                    2 => ['label' => '2. Kanan (↗️)', 'emoji' => '↗️'],
+                                                                    3 => ['label' => '3. Kiri (↖️)', 'emoji' => '↖️'],
+                                                                    4 => ['label' => '4. Senyum (😊)', 'emoji' => '😊'],
+                                                                    5 => ['label' => '5. Dekat (🔍)', 'emoji' => '🔍'],
+                                                                ];
+                                                            @endphp
+
+                                                            @for($i = 1; $i <= 5; $i++)
+                                                            @php
+                                                                $imageExists = false;
+                                                                $imagePath = "faces/user_{$user->id}/sample_{$i}.png";
+                                                                if($user->face_master && \Illuminate\Support\Facades\Storage::disk('public')->exists($imagePath)) {
+                                                                    $imageExists = true;
+                                                                }
+                                                            @endphp
+                                                            <div class="flex flex-col items-center bg-gray-50 p-3 rounded-xl border border-gray-200">
+                                                                <span class="text-[10px] font-bold text-gray-500 mb-2 truncate w-full text-center">{{ $poses[$i]['label'] }}</span>
+                                                                
+                                                                <!-- Preview Container (Peek) -->
+                                                                <div class="w-full aspect-square bg-gray-200 rounded-lg flex items-center justify-center overflow-hidden mb-2 border border-gray-300 relative group">
+                                                                    @if($imageExists)
+                                                                        <img id="peek-{{ $user->id }}-{{ $i }}" src="{{ asset('storage/' . $imagePath) }}?v={{ time() }}" class="w-full h-full object-cover">
+                                                                    @else
+                                                                        <div id="placeholder-{{ $user->id }}-{{ $i }}" class="text-2xl opacity-60">{{ $poses[$i]['emoji'] }}</div>
+                                                                        <img id="peek-{{ $user->id }}-{{ $i }}" class="w-full h-full object-cover hidden">
+                                                                    @endif
+                                                                </div>
+
+                                                                <!-- Input File Styled -->
+                                                                <label class="w-full py-1.5 px-2 bg-white border border-gray-300 rounded-md text-[10px] font-bold text-gray-700 hover:bg-gray-100 text-center cursor-pointer truncate">
+                                                                    📎 {{ $imageExists ? 'Ganti Foto' : 'Pilih Foto' }}
+                                                                    <input type="file" name="face_{{ $i }}" accept="image/*" class="hidden" 
+                                                                           onchange="previewImage(this, 'peek-{{ $user->id }}-{{ $i }}', 'placeholder-{{ $user->id }}-{{ $i }}')">
+                                                                </label>
+                                                            </div>
+                                                            @endfor
+                                                        </div>
+
+                                                        <p class="text-[10px] text-gray-400 mt-3 italic">* Unggah file gambar berkualitas jelas. Jangan lupa klik tombol SYNC MODEL AI setelah menyimpan perubahan.</p>
+                                                    </div>
+
+                                                    <div class="pt-4 border-t border-gray-100 flex justify-end gap-2">
+                                                        <button type="button" onclick="closeEditModal({{ $user->id }})" class="py-2.5 px-5 border border-gray-300 rounded-lg text-sm font-bold text-gray-600 hover:bg-gray-100 transition-all">Batal</button>
+                                                        <button type="submit" class="py-2.5 px-6 bg-indigo-600 text-white rounded-lg text-sm font-bold hover:bg-indigo-700 transition-all shadow-md">
+                                                            💾 Simpan Perubahan
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
                                     </td>
                                 </tr>
                                 @endforeach
@@ -125,4 +211,38 @@
             </div>
         </div>
     </div>
+
+    <!-- JS Helper for Modals -->
+    <script>
+        function openEditModal(userId) {
+            const modal = document.getElementById('edit-modal-' + userId);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal(userId) {
+            const modal = document.getElementById('edit-modal-' + userId);
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function previewImage(input, imgId, placeholderId) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById(imgId);
+                    const placeholder = document.getElementById(placeholderId);
+                    
+                    img.src = e.target.result;
+                    img.classList.remove('hidden');
+                    
+                    if (placeholder) {
+                        placeholder.classList.add('hidden');
+                    }
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+    </script>
 </x-app-layout>

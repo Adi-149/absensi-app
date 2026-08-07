@@ -84,7 +84,9 @@ class User extends Authenticatable
             ->where('status', 'approved')
             ->get()
             ->sum(function ($request) {
-                return \Carbon\Carbon::parse($request->start_date)->diffInDays(\Carbon\Carbon::parse($request->end_date)) + 1;
+                $start = \Carbon\Carbon::parse($request->start_date);
+                $end   = \Carbon\Carbon::parse($request->end_date);
+                return $start->diffInDays($end) + 1;
             });
 
         return max(0, $this->leave_quota - $usedLeave);

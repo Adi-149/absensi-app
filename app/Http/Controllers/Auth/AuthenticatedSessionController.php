@@ -21,6 +21,7 @@ class AuthenticatedSessionController extends Controller
 
     /**
      * Handle an incoming authentication request.
+     * Semua yang bisa login adalah admin — langsung ke dashboard.
      */
     public function store(LoginRequest $request): RedirectResponse
     {
@@ -28,11 +29,12 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended(route('attendances.dashboard', absolute: false));
     }
 
     /**
      * Destroy an authenticated session.
+     * Setelah logout, kembali ke halaman kiosk publik.
      */
     public function destroy(Request $request): RedirectResponse
     {
@@ -42,6 +44,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('kiosk.index');
     }
 }
