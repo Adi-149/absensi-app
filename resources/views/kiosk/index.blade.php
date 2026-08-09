@@ -822,8 +822,12 @@ function captureFrame(mode) {
     canvas.width  = video.videoWidth  || 640;
     canvas.height = video.videoHeight || 480;
     const ctx = canvas.getContext('2d');
-    // Gambar langsung tanpa cermin — konsisten dengan tampilan layar
+    // De-mirror: video tampil ter-mirror di layar (scaleX(-1)),
+    // tapi kita kirim gambar NON-mirror ke server agar sesuai dengan foto training asli.
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.setTransform(1, 0, 0, 1, 0, 0); // reset transform
     return canvas.toDataURL('image/png');
 }
 

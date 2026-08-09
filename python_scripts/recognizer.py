@@ -191,7 +191,7 @@ def verify(user_id, image_path):
 
     # LBPH Confidence: lower is better. 0 is perfect match.
     # Default threshold is 120 (more lenient). Can be customized via environment.
-    CONFIDENCE_THRESHOLD = float(os.environ.get('FACE_THRESHOLD', 120.0))
+    CONFIDENCE_THRESHOLD = float(os.environ.get('FACE_THRESHOLD', 140.0))
     
     is_correct_user = (id_predicted == int(user_id))
     is_confident = (confidence < CONFIDENCE_THRESHOLD)
@@ -260,7 +260,7 @@ def identify(image_path):
 
     id_predicted, confidence = recognizer.predict(face_roi)
 
-    CONFIDENCE_THRESHOLD = float(os.environ.get('FACE_THRESHOLD', 120.0))
+    CONFIDENCE_THRESHOLD = float(os.environ.get('FACE_THRESHOLD', 140.0))
     is_confident = confidence < CONFIDENCE_THRESHOLD
 
     if is_confident:
