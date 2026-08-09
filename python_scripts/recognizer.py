@@ -8,15 +8,26 @@ import json
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORAGE_PATH = os.path.join(BASE_DIR, 'storage', 'app', 'public')
 MODEL_DIR = os.path.join(BASE_DIR, 'storage', 'app', 'face_models')
-CASCADE_PATH = cv2.data.haarcascades + 'haarcascade_frontalface_default.xml'
+CASCADE_FILENAME = 'haarcascade_frontalface_default.xml'
+CASCADE_PATH = os.path.join(MODEL_DIR, CASCADE_FILENAME)
 
-# Ensure directories exist
-if not os.path.exists(MODEL_DIR):
-    os.makedirs(MODEL_DIR)
+# Auto download XML if not exists
+if not os.path.exists(CASCADE_PATH) or os.path.getsize(CASCADE_PATH) < 1000:
+    import urllib.request
+    url = "https://raw.githubusercontent.com/opencv/opencv/4.x/data/haarcascades/haarcascade_frontalface_default.xml"
+    try:
+        urllib.request.urlretrieve(url, CASCADE_PATH)
+    except Exception as e:
+        # Fallback to local cv2 folder if network fails
+        CASCADE_PATH = cv2.data.haarcascades + CASCADE_FILENAME
 
 face_cascade = cv2.getTickCount() # Dummy init
 try:
     face_cascade = cv2.CascadeClassifier(CASCADE_PATH)
+    if face_cascade.empty():
+        # Retry with original fallback
+        CASCADE_PATH = cv2.data.haarcascades + CASCADE_FILENAME
+        face_cascade = cv2.CascadeClassifier(CASCADE_PATH)
 except Exception as e:
     print(json.dumps({"success": False, "message": f"Could not load Haar Cascade: {str(e)}"}))
     sys.exit(1)

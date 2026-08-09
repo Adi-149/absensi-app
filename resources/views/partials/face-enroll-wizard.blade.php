@@ -13,7 +13,7 @@
         2 => ['label' => 'Sedikit ke Kanan',     'icon' => '↗️',  'desc' => 'Putar kepala ringan ~15° ke kanan.'],
         3 => ['label' => 'Sedikit ke Kiri',      'icon' => '↖️',  'desc' => 'Putar kepala ringan ~15° ke kiri.'],
         4 => ['label' => 'Ekspresi Senyum',      'icon' => '😊', 'desc' => 'Tatap lurus, senyum ringan.'],
-        5 => ['label' => 'Jarak Lebih Dekat',    'icon' => '🔍', 'desc' => 'Majukan wajah sedikit, isi oval lebih penuh.'],
+        5 => ['label' => 'Menunduk / Mendongak', 'icon' => '↕️', 'desc' => 'Tundukkan atau dongakkan kepala sedikit.'],
     ];
 @endphp
 <style>
@@ -183,7 +183,7 @@
         2:{icon:'↗️', title:'Pose 2: Sedikit ke Kanan',   desc:'Putar kepala ringan ~15° ke kanan.'},
         3:{icon:'↖️', title:'Pose 3: Sedikit ke Kiri',    desc:'Putar kepala ringan ~15° ke kiri.'},
         4:{icon:'😊',title:'Pose 4: Ekspresi Senyum',     desc:'Tatap lurus, senyum ringan.'},
-        5:{icon:'🔍',title:'Pose 5: Jarak Lebih Dekat',   desc:'Majukan wajah sedikit, isi oval lebih penuh.'},
+        5:{icon:'↕️',title:'Pose 5: Menunduk / Mendongak',   desc:'Tundukkan atau dongakkan kepala sedikit.'},
     };
     let stream=null,step=1,busy=false;
     window['ewOpen'+(UID)]=function(){step=1;busy=false;updateUI();document.getElementById('ew-backdrop-'+UID).classList.add('open');startCam();};

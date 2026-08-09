@@ -154,7 +154,7 @@
                                                                     2 => ['label' => '2. Kanan (↗️)', 'emoji' => '↗️'],
                                                                     3 => ['label' => '3. Kiri (↖️)', 'emoji' => '↖️'],
                                                                     4 => ['label' => '4. Senyum (😊)', 'emoji' => '😊'],
-                                                                    5 => ['label' => '5. Dekat (🔍)', 'emoji' => '🔍'],
+                                                                    5 => ['label' => '5. Menunduk / Mendongak (↕️)', 'emoji' => '↕️'],
                                                                 ];
                                                             @endphp
 
