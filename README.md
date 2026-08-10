@@ -1,165 +1,55 @@
-# Absensi App
+# 📋 Absensi Karyawan Berbasis Face Recognition (OpenCV LBPH)
 
-Aplikasi absensi karyawan berbasis web menggunakan Laravel, dilengkapi dengan fitur pengenalan wajah, manajemen shift, pengajuan cuti, dan notifikasi.
-
----
-
-## ⚙️ Persyaratan Sistem
-
-Pastikan laptop/komputer sudah terinstall:
-
-| Kebutuhan | Versi Minimum |
-|-----------|--------------|
-| PHP | 8.2+ |
-| Composer | 2.x |
-| Node.js | 18+ |
-| NPM | 9+ |
-| MySQL | 8.0+ |
-| Python | 3.10+ |
-
-> **Rekomendasi**: Gunakan [Laragon](https://laragon.org/) (Windows) karena sudah include PHP, MySQL, dan Composer sekaligus.
+Sistem Absensi Karyawan dengan Pengenalan Wajah (*Face Recognition*) otomatis berbasis Laravel + OpenCV (Python).
 
 ---
 
-## 🚀 Cara Instalasi (Clone dari GitHub)
+### 🚀 Cara Menjalankan Project di Komputer Lain (Plug & Play)
 
-### 1. Clone repository
-
+#### 1. Clone Repositori
 ```bash
 git clone https://github.com/Adi-149/absensi-app.git
 cd absensi-app
 ```
 
-### 2. Install dependensi PHP
-
+#### 2. Install Dependensi PHP & Python
 ```bash
+# Install paket Laravel
 composer install
+
+# Install pustaka Python yang dibutuhkan
+pip install opencv-python numpy
 ```
 
-### 3. Install dependensi JavaScript
-
+#### 3. Setup File Environment
 ```bash
-npm install
-```
-
-### 4. Salin file konfigurasi environment
-
-```bash
+# Salin konfigurasi environment
 cp .env.example .env
-```
 
-> Di Windows (Command Prompt):
-> ```cmd
-> copy .env.example .env
-> ```
-
-### 5. Generate application key
-
-```bash
+# Generate Application Key
 php artisan key:generate
-```
 
-### 6. Konfigurasi database
-
-Buka file `.env` lalu sesuaikan konfigurasi database:
-
-```env
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=absensi_app
-DB_USERNAME=root
-DB_PASSWORD=         # isi password MySQL jika ada
-```
-
-> Pastikan database `absensi_app` sudah dibuat di MySQL:
-> ```sql
-> CREATE DATABASE absensi_app;
-> ```
-
-### 7. (Opsional) Konfigurasi path Python
-
-Jika menggunakan fitur pengenalan wajah, sesuaikan path Python di `.env`:
-
-```env
-# Contoh untuk Laragon:
-PYTHON_PATH="C:/laragon/bin/python/python-3.10/python.exe"
-
-# Atau jika Python sudah di PATH sistem:
-PYTHON_PATH=python
-```
-
-### 8. Jalankan migrasi dan seeder database
-
-```bash
-php artisan migrate:fresh --seed
-```
-
-Perintah ini akan membuat semua tabel dan mengisi data awal:
-
-| Nama | Email | Role | Password |
-|------|-------|------|----------|
-| Admin | admin@gmail.com | admin | sandi1234 |
-| Adil | adil@gmail.com | karyawan | sandi1234 |
-| Faris | faris@gmail.com | karyawan | sandi1234 |
-
-### 9. Buat symbolic link storage
-
-```bash
+# Buat symbolic link folder storage untuk akses gambar
 php artisan storage:link
 ```
 
-### 10. Jalankan aplikasi
-
-Buka **dua terminal** secara bersamaan:
-
-**Terminal 1** — Backend Laravel:
+#### 4. Jalankan Aplikasi
 ```bash
 php artisan serve
 ```
-
-**Terminal 2** — Frontend Vite (untuk CSS & JS):
-```bash
-npm run dev
-```
-
-Akses aplikasi di browser: **http://127.0.0.1:8000**
+Buka browser di: **`http://127.0.0.1:8000`** atau **`http://127.0.0.1:8000/kiosk`**
 
 ---
 
-## 📁 Struktur Penting
+### 🔑 Kredensial Login Admin Default
 
-```
-absensi-app/
-├── app/
-│   ├── Http/Controllers/   # Controller aplikasi
-│   ├── Models/             # Model Eloquent
-│   └── Services/           # Business logic (Face recognition, dll)
-├── database/
-│   ├── migrations/         # Skema database
-│   └── seeders/            # Data awal
-├── python_scripts/         # Script Python untuk face recognition
-├── resources/views/        # Tampilan Blade
-└── routes/web.php          # Definisi rute
-```
+* **Email**: `admin@samboeng.com`
+* **Password**: `password`
 
 ---
 
-## 🐛 Troubleshooting
-
-**Error: `Class "App\Models\Shift" not found`**
-```bash
-composer dump-autoload
-```
-
-**Error: `SQLSTATE: Unknown database`**
-> Pastikan database `absensi_app` sudah dibuat dan konfigurasi `.env` sudah benar.
-
-**CSS/JS tidak muncul**
-> Pastikan `npm run dev` sedang berjalan di terminal terpisah.
-
-**Error permission storage**
-```bash
-php artisan cache:clear
-php artisan config:clear
-```
+### 🛠️ Fitur Utama
+1. **Pendaftaran Wajah 5 Pose (Enrollment Wizard)**: Menangkap 5 variasi sudut wajah (Lurus, Kanan, Kiri, Mendongak, Menunduk).
+2. **Kiosk Face Recognition**: Absensi otomatis tanpa login, dilengkapi pendeteksian otomatis Check-In / Check-Out.
+3. **Auto Camera Lock & Business Rules**: Kamera otomatis mati di luar jam kerja, dan otomatis aktif saat jam 16:00 (Check-Out). Keterlambatan > 1 jam otomatis diset ke status **Alpha**.
+4. **Pembatasan Single Face**: Sistem menolak jika terdeteksi lebih dari 1 wajah di kamera.

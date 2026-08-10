@@ -26,11 +26,11 @@ class UserController extends Controller
             'name'     => 'required|string|max:255',
             'email'    => 'required|email|max:255|unique:users,email,' . $user->id,
             'shift_id' => 'nullable|exists:shifts,id',
-            'face_1'   => 'nullable|image|max:2048',
-            'face_2'   => 'nullable|image|max:2048',
-            'face_3'   => 'nullable|image|max:2048',
-            'face_4'   => 'nullable|image|max:2048',
-            'face_5'   => 'nullable|image|max:2048',
+            'face_1'   => 'nullable|image|max:10240',
+            'face_2'   => 'nullable|image|max:10240',
+            'face_3'   => 'nullable|image|max:10240',
+            'face_4'   => 'nullable|image|max:10240',
+            'face_5'   => 'nullable|image|max:10240',
         ]);
 
         $user->update([

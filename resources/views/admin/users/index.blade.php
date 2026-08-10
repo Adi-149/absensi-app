@@ -120,7 +120,6 @@
                                                 </div>
                                                 <form action="{{ route('users.update', $user) }}" method="POST" enctype="multipart/form-data" class="p-6 space-y-5 overflow-y-auto flex-1">
                                                     @csrf
-                                                    @method('PUT')
                                                     
                                                     <!-- Data Diri -->
                                                     <div class="grid grid-cols-3 gap-4">
@@ -153,8 +152,8 @@
                                                                     1 => ['label' => '1. Lurus (😐)', 'emoji' => '😐'],
                                                                     2 => ['label' => '2. Kanan (↗️)', 'emoji' => '↗️'],
                                                                     3 => ['label' => '3. Kiri (↖️)', 'emoji' => '↖️'],
-                                                                    4 => ['label' => '4. Senyum (😊)', 'emoji' => '😊'],
-                                                                    5 => ['label' => '5. Menunduk / Mendongak (↕️)', 'emoji' => '↕️'],
+                                                                    4 => ['label' => '4. Mendongak (⬆️)', 'emoji' => '⬆️'],
+                                                                    5 => ['label' => '5. Menunduk (⬇️)', 'emoji' => '⬇️'],
                                                                 ];
                                                             @endphp
 
@@ -174,7 +173,7 @@
                                                                     @if($imageExists)
                                                                         <img id="peek-{{ $user->id }}-{{ $i }}" src="{{ asset('storage/' . $imagePath) }}?v={{ time() }}" class="w-full h-full object-cover">
                                                                     @else
-                                                                        <div id="placeholder-{{ $user->id }}-{{ $i }}" class="text-2xl opacity-60">{{ $poses[$i]['emoji'] }}</div>
+                                                                        <div id="placeholder-{{ $user->id }}-{{ $i }}" class="text-4xl opacity-80 font-semibold">{{ $poses[$i]['emoji'] }}</div>
                                                                         <img id="peek-{{ $user->id }}-{{ $i }}" class="w-full h-full object-cover hidden">
                                                                     @endif
                                                                 </div>

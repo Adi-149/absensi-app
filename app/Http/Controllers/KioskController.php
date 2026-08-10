@@ -88,11 +88,68 @@ class KioskController extends Controller
             ->first();
 
         if ($attendance && $attendance->time_in) {
+            // Cek jika ternyata user sudah menyelesaikan CHECK-OUT hari ini
+            if ($attendance->time_out) {
+                if ($imagePath) Storage::disk('public')->delete($imagePath);
+                return response()->json([
+                    'success'       => false,
+                    'reason_code'   => 'already_checkout',
+                    'message'       => "Halo {$user->name}! Anda sudah melakukan check-out hari ini pada " . Carbon::parse($attendance->time_out)->format('H:i') . '.',
+                    'user_name'     => $user->name,
+                    'user_id'       => $user->id,
+                    'checkout_time' => Carbon::parse($attendance->time_out)->format('H:i'),
+                ], 422);
+            }
+
+            // Jika baru check-in (belum check-out), periksa apakah sudah jam pulang
+            $shift = $this->attendanceService->resolveShift($user);
+            $canCheckOut = ($now->format('H:i:s') >= $shift->end_time);
+
+            if ($canCheckOut) {
+                // AUTO-CHECKOUT LANGSUNG DI REQUEST YANG SAMA
+                // Ganti prefix nama file dari checkin ke checkout
+                $correctPath = str_replace(['checkin_0_', 'checkin_'], ["checkout_{$userId}_", "checkout_{$userId}_"], $imagePath);
+                Storage::disk('public')->move($imagePath, $correctPath);
+                $imagePath = $correctPath;
+
+                $isAlpha = ($attendance->status === 'alpha');
+                $checkoutTime = $isAlpha 
+                    ? Carbon::parse($today->format('Y-m-d') . ' ' . $shift->end_time)
+                    : $now;
+
+                $attendance->update([
+                    'time_out'   => $checkoutTime,
+                    'image_out'  => $imagePath,
+                    'ip_address' => $request->ip(),
+                ]);
+
+                $successMessage = $isAlpha
+                    ? 'Check-out berhasil otomatis. Anda tercatat Alpha!'
+                    : 'Check-out berhasil otomatis. Selamat beristirahat!';
+
+                return response()->json([
+                    'success'    => true,
+                    'type'       => 'checkout',
+                    'message'    => $successMessage,
+                    'user_name'  => $user->name,
+                    'user_id'    => $user->id,
+                    'time'       => $checkoutTime->format('H:i'),
+                    'date'       => $today->translatedFormat('l, d F Y'),
+                    'confidence' => $faceResult['confidence'] ?? null,
+                ]);
+            }
+
+            // Jika belum jam pulang, kembalikan status terkunci
             if ($imagePath) Storage::disk('public')->delete($imagePath);
             return response()->json([
-                'success'   => false,
-                'message'   => "Halo {$user->name}! Anda sudah melakukan check-in hari ini pada " . Carbon::parse($attendance->time_in)->format('H:i') . '.',
-                'user_name' => $user->name,
+                'success'       => false,
+                'reason_code'   => 'already_checkin',
+                'message'       => "Halo {$user->name}! Anda sudah melakukan check-in hari ini pada " . Carbon::parse($attendance->time_in)->format('H:i') . '.',
+                'user_name'     => $user->name,
+                'user_id'       => $user->id,
+                'checkin_time'  => Carbon::parse($attendance->time_in)->format('H:i'),
+                'checkout_open' => false,
+                'checkout_from' => Carbon::parse($shift->end_time)->format('H:i'),
             ], 422);
         }
 
@@ -114,22 +171,30 @@ class KioskController extends Controller
             ]);
         }
 
+        $isAlpha = ($statusInfo['status'] === 'alpha');
+        $checkoutTime = $isAlpha 
+            ? Carbon::parse($today->format('Y-m-d') . ' ' . $shift->end_time)
+            : null;
+
         $attendance->update([
             'time_in'    => $now,
+            'time_out'   => $checkoutTime,
             'status'     => $statusInfo['status'],
             'image_in'   => $imagePath,
             'ip_address' => $request->ip(),
         ]);
 
         return response()->json([
-            'success'    => true,
-            'type'       => 'checkin',
-            'message'    => $statusInfo['message'],
-            'user_name'  => $user->name,
-            'status'     => $statusInfo['status'],
-            'time'       => $now->format('H:i:s'),
-            'date'       => $today->translatedFormat('l, d F Y'),
-            'confidence' => $faceResult['confidence'] ?? null,
+            'success'       => true,
+            'type'          => 'checkin',
+            'message'       => $isAlpha ? 'Check-in tercatat. Anda terlambat >1 jam (Tercatat Alpha)!' : $statusInfo['message'],
+            'user_name'     => $user->name,
+            'user_id'       => $user->id,
+            'status'        => $statusInfo['status'],
+            'time'          => $now->format('H:i'),
+            'date'          => $today->translatedFormat('l, d F Y'),
+            'checkout_from' => Carbon::parse($shift->end_time)->format('H:i'),
+            'confidence'    => $faceResult['confidence'] ?? null,
         ]);
     }
 
@@ -192,7 +257,12 @@ class KioskController extends Controller
 
         if ($checkoutError) {
             if ($imagePath) Storage::disk('public')->delete($imagePath);
-            return response()->json(['success' => false, 'message' => $checkoutError], 422);
+            return response()->json([
+                'success'     => false,
+                'reason_code' => 'early_checkout',
+                'message'     => $checkoutError,
+                'user_name'   => $user->name,
+            ], 422);
         }
 
         // 5. Rename file dengan user_id yang benar
@@ -200,18 +270,27 @@ class KioskController extends Controller
         Storage::disk('public')->move($imagePath, $correctPath);
         $imagePath = $correctPath;
 
+        $isAlpha = ($attendance->status === 'alpha');
+        $checkoutTime = $isAlpha 
+            ? Carbon::parse($today->format('Y-m-d') . ' ' . $shift->end_time)
+            : $now;
+
         $attendance->update([
-            'time_out'   => $now,
+            'time_out'   => $checkoutTime,
             'image_out'  => $imagePath,
             'ip_address' => $request->ip(),
         ]);
 
+        $successMessage = $isAlpha
+            ? 'Check-out berhasil. Anda tercatat Alpha!'
+            : 'Check-out berhasil. Selamat beristirahat!';
+
         return response()->json([
             'success'    => true,
             'type'       => 'checkout',
-            'message'    => 'Check-out berhasil. Selamat beristirahat!',
+            'message'    => $successMessage,
             'user_name'  => $user->name,
-            'time'       => $now->format('H:i:s'),
+            'time'       => $checkoutTime->format('H:i'),
             'date'       => $today->translatedFormat('l, d F Y'),
             'confidence' => $faceResult['confidence'] ?? null,
         ]);

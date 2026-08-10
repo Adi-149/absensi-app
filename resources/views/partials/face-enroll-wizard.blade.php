@@ -12,8 +12,8 @@
         1 => ['label' => 'Wajah Lurus',         'icon' => '😐', 'desc' => 'Tatap lurus ke kamera, ekspresi netral.'],
         2 => ['label' => 'Sedikit ke Kanan',     'icon' => '↗️',  'desc' => 'Putar kepala ringan ~15° ke kanan.'],
         3 => ['label' => 'Sedikit ke Kiri',      'icon' => '↖️',  'desc' => 'Putar kepala ringan ~15° ke kiri.'],
-        4 => ['label' => 'Ekspresi Senyum',      'icon' => '😊', 'desc' => 'Tatap lurus, senyum ringan.'],
-        5 => ['label' => 'Menunduk / Mendongak', 'icon' => '↕️', 'desc' => 'Tundukkan atau dongakkan kepala sedikit.'],
+        4 => ['label' => 'Mendongak',            'icon' => '⬆️', 'desc' => 'Dongakkan kepala sedikit ke atas.'],
+        5 => ['label' => 'Menunduk',             'icon' => '⬇️', 'desc' => 'Tundukkan kepala sedikit ke bawah.'],
     ];
 @endphp
 <style>
@@ -182,8 +182,8 @@
         1:{icon:'😐',title:'Pose 1: Wajah Lurus',        desc:'Tatap lurus ke kamera, ekspresi netral.'},
         2:{icon:'↗️', title:'Pose 2: Sedikit ke Kanan',   desc:'Putar kepala ringan ~15° ke kanan.'},
         3:{icon:'↖️', title:'Pose 3: Sedikit ke Kiri',    desc:'Putar kepala ringan ~15° ke kiri.'},
-        4:{icon:'😊',title:'Pose 4: Ekspresi Senyum',     desc:'Tatap lurus, senyum ringan.'},
-        5:{icon:'↕️',title:'Pose 5: Menunduk / Mendongak',   desc:'Tundukkan atau dongakkan kepala sedikit.'},
+        4:{icon:'⬆️',title:'Pose 4: Mendongak',          desc:'Dongakkan kepala sedikit ke atas.'},
+        5:{icon:'⬇️',title:'Pose 5: Menunduk',           desc:'Tundukkan kepala sedikit ke bawah.'},
     };
     let stream=null,step=1,busy=false;
     window['ewOpen'+(UID)]=function(){step=1;busy=false;updateUI();document.getElementById('ew-backdrop-'+UID).classList.add('open');startCam();};

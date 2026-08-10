@@ -53,7 +53,7 @@ Route::middleware('auth')->group(function () {
 
     // Manajemen user
     Route::get('/admin/users', [\App\Http\Controllers\UserController::class, 'index'])->name('users.index');
-    Route::put('/admin/users/{user}', [\App\Http\Controllers\UserController::class, 'update'])->name('users.update');
+    Route::post('/admin/users/{user}', [\App\Http\Controllers\UserController::class, 'update'])->name('users.update');
     Route::post('/admin/users/{user}/reset-face', [\App\Http\Controllers\UserController::class, 'resetFace'])->name('users.reset-face');
     Route::delete('/admin/users/{user}', [\App\Http\Controllers\UserController::class, 'destroy'])->name('users.destroy');
 

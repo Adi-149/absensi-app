@@ -459,6 +459,51 @@
         ::-webkit-scrollbar { width: 4px; }
         ::-webkit-scrollbar-track { background: transparent; }
         ::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 99px; }
+
+        /* ═══════════════════════════════════════════════════
+           OVERLAY: SUDAH CHECK-IN / KAMERA TERKUNCI
+        ═══════════════════════════════════════════════════ */
+        .checkin-locked-overlay {
+            position: absolute; inset: 0; z-index: 20;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(8px);
+            border-radius: inherit;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 6px; padding: 24px;
+            text-align: center;
+            animation: fadeInOverlay .4s ease;
+        }
+        @keyframes fadeInOverlay {
+            from { opacity: 0; transform: scale(.96); }
+            to   { opacity: 1; transform: scale(1); }
+        }
+        .clo-icon  { font-size: 2.4rem; line-height: 1; margin-bottom: 4px; }
+        .clo-title { font-size: 1rem; font-weight: 800; color: #4ade80; letter-spacing: .02em; }
+        .clo-name  { font-size: 1.3rem; font-weight: 700; color: #f1f5f9; margin-top: 2px; }
+        .clo-checkin-time { font-size: 0.78rem; color: #94a3b8; }
+        .clo-checkin-time span { color: #e2e8f0; font-weight: 600; }
+        .clo-divider { width: 60%; height: 1px; background: rgba(255,255,255,.12); margin: 10px 0; }
+        .clo-checkout-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+        .clo-lock-icon  { font-size: 1.5rem; }
+        .clo-checkout-label { font-size: 0.75rem; color: #94a3b8; font-weight: 500; }
+        .clo-checkout-time {
+            font-size: 1.6rem; font-weight: 800; color: #f59e0b;
+            letter-spacing: .04em;
+        }
+        .clo-btn-checkout {
+            margin-top: 6px; padding: 10px 20px;
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #fff; border: none; border-radius: 10px;
+            font-size: 0.85rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(22,163,74,.4);
+            transition: transform .15s, box-shadow .15s;
+        }
+        .clo-btn-checkout:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(22,163,74,.5);
+        }
+        .clo-btn-checkout:active { transform: translateY(0); }
     </style>
 </head>
 <body>
@@ -552,6 +597,21 @@
                     <div class="ws-text">
                         <strong id="ws-name-a">Memproses...</strong>
                         <span id="ws-sub-a"></span>
+                    </div>
+                </div>
+
+                <!-- Overlay: Kamera Dikunci (Check-In / Check-Out Selesai) -->
+                <div id="checkin-locked-overlay" style="display:none;"
+                     class="checkin-locked-overlay">
+                    <div class="clo-icon" id="clo-icon">✅</div>
+                    <div class="clo-title" id="clo-title">Check-In Tercatat</div>
+                    <div class="clo-name" id="clo-user-name">—</div>
+                    <div class="clo-checkin-time" id="clo-time-label">Masuk: <span id="clo-checkin-time">—</span></div>
+                    <div class="clo-divider"></div>
+                    <div class="clo-checkout-info" id="clo-checkout-locked">
+                        <div class="clo-lock-icon">🔒</div>
+                        <div class="clo-checkout-label" id="clo-checkout-label">Kamera dinonaktifkan. Check-Out otomatis dibuka pada jam:</div>
+                        <div class="clo-checkout-time" id="clo-checkout-from">—</div>
                     </div>
                 </div>
             </div>
@@ -781,6 +841,9 @@ function goBack(from) {
     if (from === 'absensi') {
         stopAutoScan();
         stopStream('absensi');
+        // Bersihkan monitor checkout jika ada
+        if (checkoutMonitor) { clearInterval(checkoutMonitor); checkoutMonitor = null; }
+        document.getElementById('checkin-locked-overlay').style.display = 'none';
     } else {
         stopStream('izin');
         lockLeaveForm();
@@ -832,27 +895,134 @@ function captureFrame(mode) {
 }
 
 // ══════════════════════════════════════════════════════
-//  AUTO-SCAN ABSENSI
+//  AUTO-SCAN ABSENSI — SEAMLESS CHECK-IN & CHECK-OUT
 // ══════════════════════════════════════════════════════
-let isScanning = false;
+let isScanning      = false;
+let checkoutOpenAt  = null; // jam check-out boleh dilakukan (string HH:MM)
+let checkoutUserId  = null;
+let checkoutMonitor = null; // interval untuk monitor jam check-out
 
 function startAutoScan() {
     document.getElementById('auto-scan-label').textContent = 'Menunggu wajah terdeteksi...';
+    document.getElementById('checkin-locked-overlay').style.display = 'none';
     autoScanInterval = setInterval(async () => {
         if (isScanning || currentScreen !== 'absensi') return;
         isScanning = true;
         await doAutoScan();
         isScanning = false;
-    }, 3000); // Scan setiap 3 detik
+    }, 2500);
 }
 
 function stopAutoScan() {
     if (autoScanInterval) { clearInterval(autoScanInterval); autoScanInterval = null; }
 }
 
+// Kunci kamera dan tampilkan overlay "sudah check-in"
+function lockCameraForCheckIn(data) {
+    stopAutoScan(); // hentikan scan check-in
+    checkoutOpenAt  = data.checkout_from; // "16:00"
+    checkoutUserId  = data.user_id;
+
+    // Reset overlay styles ke mode Check-In
+    document.getElementById('clo-icon').textContent = '✅';
+    document.getElementById('clo-title').textContent = 'Check-In Tercatat';
+    document.getElementById('clo-title').style.color = '#4ade80';
+    document.getElementById('clo-time-label').innerHTML = 'Masuk: <span id="clo-checkin-time">—</span>';
+    document.getElementById('clo-checkout-locked').style.display = 'flex';
+    document.getElementById('clo-checkout-label').textContent = 'Kamera dinonaktifkan. Check-Out otomatis dibuka pada jam:';
+
+    // Isi konten overlay
+    document.getElementById('clo-user-name').textContent   = data.user_name || '—';
+    document.getElementById('clo-checkin-time').textContent = data.checkin_time || '—';
+    document.getElementById('clo-checkout-from').textContent = data.checkout_from || '—';
+
+    // Tampilkan overlay di atas video
+    const overlay = document.getElementById('checkin-locked-overlay');
+    overlay.style.display = 'flex';
+
+    // Matikan stream kamera demi privasi & performa saat terkunci
+    stopStream('absensi');
+
+    // Update label status
+    document.getElementById('auto-scan-label').textContent =
+        `✅ Check-in ${data.user_name} tercatat. Menunggu jam check-out...`;
+
+    // Mulai monitor jam agar kamera otomatis menyala & scan checkout dimulai saat jam pulang tiba
+    if (checkoutMonitor) clearInterval(checkoutMonitor);
+    checkoutMonitor = setInterval(async () => {
+        // Request tipis ke server untuk cek jam simulasi saat ini (karena jam bisa disimulasikan dari tombol Dev Tools)
+        try {
+            const res = await fetch('/kiosk/check-in', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                },
+                body: JSON.stringify({ image: '' }), // kirim gambar kosong untuk cek status cepat
+            });
+            const statusData = await res.json();
+            
+            // Jika sudah masuk waktu check-out (atau checkout_open true)
+            if (statusData.checkout_open) {
+                clearInterval(checkoutMonitor);
+                checkoutMonitor = null;
+                unlockCameraForCheckOut();
+            }
+        } catch (e) {
+            // Fallback ke jam lokal browser jika request gagal
+            const now = new Date();
+            const hhmm = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0');
+            if (hhmm >= checkoutOpenAt) {
+                clearInterval(checkoutMonitor);
+                checkoutMonitor = null;
+                unlockCameraForCheckOut();
+            }
+        }
+    }, 5000); // cek status setiap 5 detik
+}
+
+// Kunci kamera dan tampilkan overlay "sudah check-out"
+function lockCameraForCheckOut(data) {
+    stopAutoScan(); // hentikan scan check-out
+    if (checkoutMonitor) { clearInterval(checkoutMonitor); checkoutMonitor = null; }
+
+    const isAlpha = data.message && data.message.includes('Alpha');
+
+    // Ubah overlay ke mode Check-Out Selesai
+    document.getElementById('clo-icon').textContent = isAlpha ? '⚠️' : '🏁';
+    document.getElementById('clo-title').textContent = isAlpha ? 'Tercatat Alpha' : 'Absensi Hari Ini Selesai';
+    document.getElementById('clo-title').style.color = isAlpha ? '#ef4444' : '#f59e0b';
+    document.getElementById('clo-time-label').innerHTML = 'Pulang: <span id="clo-checkout-time">—</span>';
+    document.getElementById('clo-checkout-locked').style.display = 'none';
+
+    // Isi data
+    document.getElementById('clo-user-name').textContent = data.user_name || '—';
+    document.getElementById('clo-checkout-time').textContent = data.checkout_time || '—';
+
+    // Tampilkan overlay dan matikan kamera
+    document.getElementById('checkin-locked-overlay').style.display = 'flex';
+    stopStream('absensi');
+
+    // Update status bar
+    document.getElementById('auto-scan-label').textContent =
+        `✅ ${data.user_name} telah melakukan check-out. Kamera dinonaktifkan.`;
+}
+
+// Aktifkan kembali kamera untuk scan checkout otomatis
+async function unlockCameraForCheckOut() {
+    document.getElementById('checkin-locked-overlay').style.display = 'none';
+    document.getElementById('auto-scan-label').textContent = 'Membuka kamera untuk Check-Out...';
+    
+    // Nyalakan stream kamera lagi
+    await startStream('absensi');
+    
+    // Mulai auto-scan check-out otomatis
+    startAutoScan();
+}
+
 async function doAutoScan() {
     const now = Date.now();
-    // Cooldown: jangan scan orang yang sama terlalu cepat
     if (now - lastScannedAt < SCAN_COOLDOWN_MS) return;
 
     const imageData = captureFrame('absensi');
@@ -875,19 +1045,66 @@ async function doAutoScan() {
             box.classList.remove('error'); box.classList.add('success');
             lastScannedUserId = data.user_id;
             lastScannedAt     = Date.now();
-            showResultCard('absensi', 'success', '✅',
-                `${data.type === 'checkin' ? 'Check-In' : 'Check-Out'} Berhasil — ${data.user_name}`,
-                `${data.time} · ${data.date}`
-            );
-            document.getElementById('auto-scan-label').textContent = `✅ ${data.user_name} tercatat. Memindai ulang...`;
-            // Reset setelah 6 detik
-            setTimeout(() => {
-                box.classList.remove('success');
-                hideResult('absensi');
-                document.getElementById('auto-scan-label').textContent = 'Menunggu wajah terdeteksi...';
-            }, 6000);
+
+            if (data.type === 'checkout') {
+                // SUCCESS CHECK-OUT (DIPROSES OTOMATIS OLEH SERVER)
+                showResultCard('absensi', 'success', '🏁',
+                    `Check-Out Berhasil — ${data.user_name}`,
+                    `${data.time} · ${data.date}`
+                );
+                document.getElementById('auto-scan-label').textContent = `✅ ${data.user_name} sudah check-out. Sampai jumpa!`;
+                
+                // Kunci kamera untuk check-out selesai setelah 1.5 detik
+                setTimeout(() => {
+                    box.classList.remove('success');
+                    hideResult('absensi');
+                    lockCameraForCheckOut({
+                        user_name: data.user_name,
+                        checkout_time: data.time,
+                        message: data.message
+                    });
+                }, 1500);
+            } else {
+                // SUCCESS CHECK-IN
+                showResultCard('absensi', 'success', '✅',
+                    `Check-In Berhasil — ${data.user_name}`,
+                    `${data.time} · ${data.date}`
+                );
+                
+                // Kunci kamera setelah 1.5 detik
+                setTimeout(() => {
+                    box.classList.remove('success');
+                    hideResult('absensi');
+                    if (data.status === 'alpha') {
+                        lockCameraForCheckOut({
+                            user_name: data.user_name,
+                            checkout_time: data.checkout_from,
+                            message: data.message
+                        });
+                    } else {
+                        lockCameraForCheckIn({
+                            user_name:     data.user_name,
+                            user_id:       data.user_id,
+                            checkin_time:  data.time,
+                            checkout_from: data.checkout_from || '16:00',
+                            checkout_open: false,
+                        });
+                    }
+                }, 1500);
+            }
+
+        } else if (data.reason_code === 'already_checkout') {
+            // User sudah check-out hari ini
+            lastScannedAt = Date.now();
+            lockCameraForCheckOut(data);
+
+        } else if (data.reason_code === 'already_checkin') {
+            // User sudah check-in dan belum jam pulang, kunci kamera
+            lastScannedAt = Date.now();
+            lockCameraForCheckIn(data);
+
         } else {
-            // Wajah tidak dikenal atau error non-kritis — diam saja, scan lagi
+            // Wajah tidak dikenal atau error lain — scan lagi
             document.getElementById('auto-scan-label').textContent = 'Menunggu wajah terdeteksi...';
         }
     } catch(e) {

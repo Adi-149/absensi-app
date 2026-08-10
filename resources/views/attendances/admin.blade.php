@@ -52,7 +52,6 @@
                                     <th class="px-6 py-3 font-semibold"> Jam Kerja</th>
                                     <th class="px-6 py-3 font-semibold"> IP Address</th>
                                     <th class="px-6 py-3 font-semibold"> Status</th>
-                                    <th class="px-6 py-3 font-semibold"> Face Master</th>
                                     <th class="px-6 py-3 font-semibold"> Catatan</th>
                                 </tr>
                             </thead>
@@ -90,16 +89,6 @@
                                             <span class="px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap @if($attendance->status === 'hadir') bg-green-100 text-green-800 @elseif($attendance->status === 'sakit') bg-yellow-100 text-yellow-800 @elseif($attendance->status === 'izin') bg-blue-100 text-blue-800 @else bg-red-100 text-red-800 @endif">
                                                 {{ ucfirst($attendance->status) }}
                                             </span>
-                                        </td>
-                                        <td class="px-6 py-3 text-center">
-                                            @if($attendance->user->face_master)
-                                                <div class="flex items-center justify-center gap-2">
-                                                    <img src="{{ asset('storage/' . $attendance->user->face_master) }}" class="w-8 h-8 rounded-full border-2 border-green-500">
-                                                    <span class="text-[10px] font-bold text-green-600 uppercase">Registered</span>
-                                                </div>
-                                            @else
-                                                <button onclick="openEnrollModal('{{ $attendance->user->id }}', '{{ $attendance->user->name }}')" class="px-2 py-1 bg-red-100 text-red-700 rounded border border-red-200 text-[10px] font-black hover:bg-red-200 uppercase">Enroll Face</button>
-                                            @endif
                                         </td>
                                         <td class="px-6 py-3 text-gray-600">{{ $attendance->note ?? '' }}</td>
                                     </tr>
